@@ -158,7 +158,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
         {download(true)}
         <dl className="store-metrics"><div><dt>Rating</dt><dd><Rating value={selected.rating} /></dd></div><div><dt>Ukuran</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>Kategori</dt><dd>{selected.category}</dd></div></dl>
-        <h3>Fitur modifikasi</h3><ul className="store-features">{selected.features.map((feature, index) => <li key={`${feature}-${index}`}><Check size={17} />{feature}</li>)}</ul><h3>Tentang aplikasi</h3><p>{selected.description}</p>
+        <h3>Fitur modifikasi</h3><ul className="store-features">{selected.features.map((feature, index) => <li key={`${feature}-${index}`}><Check size={17} />{feature}</li>)}</ul><h3>Tentang aplikasi</h3><p className="store-description">{selected.description}</p>
       </> : <p>Mod ini tidak tersedia di katalog.</p>)}
       {panel === 'search' && <><h2>Telusuri katalog</h2><SearchInput value={mobileQuery} onChange={setMobileQuery} />{rows(findApps(mobileQuery), unavailable ? 'Katalog belum dapat dimuat.' : 'Tidak ada hasil yang cocok.')}</>}
       {panel === 'profile' && <>
