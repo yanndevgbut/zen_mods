@@ -29,7 +29,7 @@ export function readRequests(supabase: AdminClient) {
 }
 
 export function readUsers(supabase: AdminClient) {
-  return readAll<AdminUser>((first, last) => supabase.from('profiles').select('id, display_name, role, points')
+  return readAll<AdminUser>((first, last) => supabase.from('profiles').select('id, display_name, role, points, plan')
     .order('created_at', { ascending: false }).order('id').range(first, last), 'Gagal memuat profil pengguna. Muat ulang halaman dan coba lagi.');
 }
 

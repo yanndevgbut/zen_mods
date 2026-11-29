@@ -15,5 +15,6 @@ export async function getStoreAccount(supabase: Awaited<ReturnType<typeof create
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
   const name = typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : user.email ?? 'Akun ZEN MODS';
-  return { name, email: user.email ?? '', initial: Array.from(name.trim())[0]?.toUpperCase() ?? 'Z' };
+  const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user.id).maybeSingle();
+  return { name, email: user.email ?? '', initial: Array.from(name.trim())[0]?.toUpperCase() ?? 'Z', plan: profile?.plan ?? ('Free' as const) };
 }

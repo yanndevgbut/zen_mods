@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Search, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
-import type { AppItem } from '@/types/app';
+import { Check, Crown, ChevronLeft, ChevronRight, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Search, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
+import type { AppItem, Plan } from '@/types/app';
 
 const categories = [['Semua', Grid2X2], ['Editing', SlidersHorizontal], ['Tools', Wrench], ['Streaming', Headphones], ['Game', Gamepad2]] as const;
 const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Search]] as const;
@@ -12,7 +12,11 @@ type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game'] as const;
 type Tab = typeof desktopNav[number];
 type Panel = 'detail' | 'search' | 'profile' | 'info';
-type Account = { name: string; email: string; initial: string };
+type Account = { name: string; email: string; initial: string; plan: Plan };
+
+function VipBadge() {
+  return <span className="store-vip-badge">Khusus VIP</span>;
+}
 
 function AppIcon({ app, size }: { app: AppItem; size: number }) {
   const [failed, setFailed] = useState('');
@@ -74,7 +78,7 @@ function SearchInput({ value, onChange, onEnter }: { value: string; onChange: (v
   return <label className="store-search"><Search size={18} aria-hidden /><input type="search" aria-label="Cari aplikasi atau game" placeholder="Cari aplikasi atau game" value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onEnter?.(); }} /></label>;
 }
 function AppRow({ app, onClick }: { app: AppItem; onClick: () => void }) {
-  return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong><span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><Rating value={app.rating} /> · {app.sizeMb} MB</span></span></button>;
+  return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><Rating value={app.rating} /> · {app.sizeMb} MB</span></span></button>;
 }
 
 export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; unavailable: boolean; account: Account | null }) {
@@ -112,18 +116,23 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
     selectTab(next);
   };
   const showInfo = (title: string) => { setInfo(title); openPanel('info'); };
-  const download = (large = false) => <button className={`store-download${large ? ' store-download-large' : ''}`} disabled aria-label="Unduhan belum tersedia">{large ? 'Unduhan belum tersedia' : 'Unduh'}</button>;
+  const download = (app: AppItem, large = false) => {
+    const className = `store-download${large ? ' store-download-large' : ''}`;
+    if (app.accessPlan === 'VIP' && account?.plan !== 'VIP') return <button className={className} disabled>Khusus VIP</button>;
+    if (!account) return <Link className={className} href="/login">Masuk{large ? ' untuk mengunduh' : ''}</Link>;
+    return <a className={className} href={`/download/${encodeURIComponent(app.slug)}`} aria-label={`Unduh ${app.name}`}>{large ? 'Unduh APK' : 'Unduh'}</a>;
+  };
   const rows = (items: AppItem[], empty: string) => items.length ? <div className="store-results">{items.map((app) => <AppRow key={app.id} app={app} onClick={() => openApp(app)} />)}</div> : <p className="store-empty">{empty}</p>;
   const featured = filtered.filter((app) => app.featured);
   const editor = filtered.filter((app) => app.editor);
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
     {!!featured.length && <Rail title="Sorotan katalog" mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
-      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} label={app.highlight} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong><span className="store-meta"><span className="store-ellipsis">{app.developer}</span> · <Rating value={app.rating} /></span></div>{download()}</div>
+      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} label={app.highlight} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span> · <Rating value={app.rating} /></span></div>{download(app)}</div>
     </article>)}</Rail>}
     <Rail title="Jelajahi katalog" mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow key={app.id} app={app} onClick={() => openApp(app)} />)}</div>)}</Rail>
-    {!!editor.length && <Rail title="Pilihan Editor" mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong><span className="store-meta">{app.category} · <Rating value={app.rating} /></span></span></span></button>)}</Rail>}
-    {!!popular.length && <Rail title="Game & Aplikasi Populer" mode="popular" controls>{popular.map((app) => <button key={app.id} className="store-popular" onClick={() => openApp(app)}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong><Rating value={app.rating} /></button>)}</Rail>}
+    {!!editor.length && <Rail title="Pilihan Editor" mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta">{app.category} · <Rating value={app.rating} /></span></span></span></button>)}</Rail>}
+    {!!popular.length && <Rail title="Game & Aplikasi Populer" mode="popular" controls>{popular.map((app) => <button key={app.id} className="store-popular" onClick={() => openApp(app)}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<Rating value={app.rating} /></button>)}</Rail>}
   </> : <p className="store-empty">Belum ada aplikasi atau game dalam kategori ini.</p>;
   return <div className="store-shell">
     <header className="store-header"><div className="store-wrap store-topbar">
@@ -156,7 +165,8 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
     {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
-        {download(true)}
+        {selected.accessPlan === 'VIP' && <VipBadge />}
+        {download(selected, true)}
         <dl className="store-metrics"><div><dt>Rating</dt><dd><Rating value={selected.rating} /></dd></div><div><dt>Ukuran</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>Kategori</dt><dd>{selected.category}</dd></div></dl>
         <h3>Fitur modifikasi</h3><ul className="store-features">{selected.features.map((feature, index) => <li key={`${feature}-${index}`}><Check size={17} />{feature}</li>)}</ul><h3>Tentang aplikasi</h3><p className="store-description">{selected.description}</p>
       </> : <p>Mod ini tidak tersedia di katalog.</p>)}
@@ -164,7 +174,8 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
       {panel === 'profile' && <>
         <h2>Akun ZEN MODS</h2>
         {account ? <>
-          <div className="store-account"><span className="store-avatar">{account.initial}</span><div><strong>{account.name}</strong><p>{account.email}</p></div></div>
+          <div className="store-account"><span className="store-avatar">{account.initial}</span><div><strong>{account.name}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
+          {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>Dashboard VIP</strong><span>Paket aktif dan aplikasi khusus VIP</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> Keluar</button></form>
         </> : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> Masuk dengan Google</Link>}
         <div className="store-profile-legal"><button onClick={() => showInfo('Kebijakan Privasi')}>Kebijakan Privasi</button></div>

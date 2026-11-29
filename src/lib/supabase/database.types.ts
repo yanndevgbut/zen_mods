@@ -1,4 +1,6 @@
 // Hand-maintained contract for the initial migration. Regenerate after provisioning.
+import type { Plan } from '@/types/app';
+
 export type AppKind = 'app' | 'game';
 export type AppStatus = 'Live' | 'Review' | 'Draft';
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
@@ -29,6 +31,7 @@ type App = {
   icon: string;
   banner: string;
   status: AppStatus;
+  access_plan: Plan;
   featured: boolean;
   editor: boolean;
   popular: boolean;
@@ -40,6 +43,7 @@ type Profile = {
   display_name: string | null;
   avatar_url: string | null;
   role: ProfileRole;
+  plan: Plan;
   points: number;
   created_at: string;
 };
@@ -70,9 +74,10 @@ type ProfileRelationship<Name extends string, Column extends string> = [{
 export type Database = {
   public: {
     Tables: {
-      apps: Table<App, WithDefaults<App, 'id' | 'owner_id' | 'rating' | 'features' | 'status' | 'featured' | 'editor' | 'popular' | 'created_at'>,
+      apps: Table<App, WithDefaults<App, 'id' | 'owner_id' | 'rating' | 'features' | 'status' | 'featured' | 'editor' | 'popular' | 'access_plan' | 'created_at'>,
         ProfileRelationship<'apps_owner_id_fkey', 'owner_id'>>;
-      profiles: Table<Profile, WithDefaults<Profile, 'display_name' | 'avatar_url' | 'role' | 'points' | 'created_at'>>;
+      profiles: Table<Profile, WithDefaults<Profile, 'display_name' | 'avatar_url' | 'role' | 'plan' | 'points' | 'created_at'>>;
+      app_downloads: Table<{ app_id: string; object_path: string }, { app_id: string; object_path: string }, [{ foreignKeyName: 'app_downloads_app_id_fkey'; columns: ['app_id']; isOneToOne: true; referencedRelation: 'apps'; referencedColumns: ['id'] }]>;
       requests: Table<ModRequest, WithDefaults<ModRequest, 'id' | 'requester_id' | 'app_id' | 'kind' | 'status' | 'reviewed_by' | 'reviewed_at' | 'created_at'>, [
         ...ProfileRelationship<'requests_requester_id_fkey', 'requester_id'>,
         ...ProfileRelationship<'requests_reviewed_by_fkey', 'reviewed_by'>,
@@ -80,13 +85,17 @@ export type Database = {
       ]>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
+      get_download_path: { Args: { app_slug: string }; Returns: string | null };
+    };
     Enums: {
       app_kind: AppKind;
       app_status: AppStatus;
       request_status: RequestStatus;
       request_kind: RequestKind;
       profile_role: ProfileRole;
+      plan_type: Plan;
     };
     CompositeTypes: Record<never, never>;
   };

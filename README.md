@@ -29,7 +29,15 @@ set role = 'Super Admin'
 where id = '<id-pengguna-yang-terverifikasi>'::uuid;
 ```
 
-Katalog publik hanya menampilkan entri `Live`. File APK, statistik unduhan, dan pengaturan yang belum punya backend tidak disimulasikan.
+Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan yang belum punya backend tidak disimulasikan.
+
+## Paket Free dan VIP
+
+- Akun dan entri katalog mulai dari `Free`. Super Admin bisa mengubah paket akun di **Admin → Pengguna** dan akses aplikasi di **Tambah/Edit Mod**. Paket akun tidak mengubah role admin.
+- Unggah APK yang berizin ke bucket **apks** di Supabase Storage. Pertahankan bucket privat. Tautkan path objek melalui pengelola APK di katalog admin, misalnya `nama-aplikasi/versi-1.apk`. Gunakan path unik per aplikasi dan versi.
+- Set `SUPABASE_SECRET_KEY` di environment server Vercel untuk menerbitkan URL unduh. Buat secret key baru di Supabase; jangan pakai key yang pernah terekspos, jangan beri awalan `NEXT_PUBLIC_`, dan jangan commit nilainya.
+- Semua unduhan memerlukan login. Aplikasi VIP boleh muncul di katalog publik, tetapi hanya akun VIP yang bisa mendapatkan URL unduh. URL berlaku 60 detik dan bisa digunakan siapa pun yang memegangnya sampai kedaluwarsa. Perubahan paket memblokir URL baru, bukan URL yang sudah diterbitkan.
+- Card **Dashboard VIP** muncul di profil akun VIP. Rute `/vip` mengarahkan pengunjung dan akun Free ke beranda.
 
 ```bash
 npm run lint

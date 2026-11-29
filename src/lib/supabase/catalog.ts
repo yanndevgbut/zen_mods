@@ -20,6 +20,7 @@ export function toAppItem(row: AppRow): AppItem {
     icon: row.icon,
     banner: row.banner,
     status: row.status,
+    accessPlan: row.access_plan,
     featured: row.featured,
     editor: row.editor,
     popular: row.popular,

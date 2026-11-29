@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { Check, Inbox, MessageSquare, Pencil, X } from 'lucide-react';
-import { renameAdminUser, reviewAdminRequest } from '@/app/admin/actions';
-import { mutationFailure, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
+import { renameAdminUser, reviewAdminRequest, setAdminUserPlan } from '@/app/admin/actions';
+import { mutationFailure, plans, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
 import { StatusBadge } from './catalog-table';
 import { AdminDialog } from './dialog';
 import { useAdminActions } from './shell';
@@ -58,25 +58,28 @@ export function RequestsView({ requests }: { requests: AdminRequest[] }) {
 
 export function UsersView({ users }: { users: AdminUser[] }) {
   const { notify } = useAdminActions();
-  const [editing, setEditing] = useState<AdminUser | null>(null);
+  const [editing, setEditing] = useState<{ user: AdminUser; field: 'name' | 'plan' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  function openEditor(user: AdminUser | null) {
+  function openEditor(user: AdminUser | null, field: 'name' | 'plan' = 'name') {
     setError('');
-    setEditing(user);
+    setEditing(user ? { user, field } : null);
   }
 
-  async function rename(event: FormEvent<HTMLFormElement>) {
+  async function saveUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !editing) return;
-    const name = String(new FormData(event.currentTarget).get('displayName') ?? '');
+    const fields = new FormData(event.currentTarget);
+    const editingPlan = editing.field === 'plan';
     setBusy(true);
     setError('');
     try {
-      const result = await renameAdminUser(editing.id, name);
+      const result = editingPlan
+        ? await setAdminUserPlan(editing.user.id, String(fields.get('plan') ?? ''))
+        : await renameAdminUser(editing.user.id, String(fields.get('displayName') ?? ''));
       if (!result.ok) { setError(result.error); return; }
-      notify('Nama tampilan diperbarui');
+      notify(editingPlan ? 'Paket pengguna diperbarui' : 'Nama tampilan diperbarui');
       openEditor(null);
     } catch { setError(mutationFailure); }
     finally { setBusy(false); }
@@ -87,20 +90,27 @@ export function UsersView({ users }: { users: AdminUser[] }) {
       <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><p className="za-sub za-mono">{users.length} pengguna</p></div>
       <div className="za-table-scroll" tabIndex={0} role="region" aria-label="Tabel pengguna">
         <table className="za-table za-users-table">
-          <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Aksi</th></tr></thead>
+          <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Paket</th><th scope="col">Aksi</th></tr></thead>
           <tbody>{users.map((user) => (
             <tr key={user.id}>
               <td><strong>{user.display_name ?? 'Tanpa nama'}</strong><div className="za-sub za-mono">{user.id}</div></td>
               <td>{user.role === 'Super Admin' ? <span className="za-tag">SUPER ADMIN</span> : user.role}</td>
               <td className="za-mono">{pointFormat.format(user.points)}</td>
-              <td><button className="za-icon-button" type="button" onClick={() => openEditor(user)} title="Edit nama tampilan" aria-label={`Edit nama tampilan ${user.display_name ?? user.id}`}><Pencil size={15} /></button></td>
+              <td><StatusBadge label={user.plan} tone={user.plan === 'VIP' ? 'review' : 'draft'} /></td>
+              <td><div className="za-row-buttons">
+                <button className="za-icon-button" type="button" onClick={() => openEditor(user)} title="Edit nama tampilan" aria-label={`Edit nama tampilan ${user.display_name ?? user.id}`}><Pencil size={15} /></button>
+                <button className="za-button za-secondary" type="button" onClick={() => openEditor(user, 'plan')} aria-label={`Ubah paket ${user.display_name ?? user.id}`}>Ubah paket</button>
+              </div></td>
             </tr>
-          ))}{!users.length && <tr><td colSpan={4} className="za-empty">Belum ada profil pengguna.</td></tr>}</tbody>
+          ))}{!users.length && <tr><td colSpan={5} className="za-empty">Belum ada profil pengguna.</td></tr>}</tbody>
         </table>
       </div>
-      {editing && <AdminDialog title="Edit Nama Tampilan" compact busy={busy} onClose={() => openEditor(null)}>
-        <form className="za-editor" onSubmit={rename}>
-          <label className="za-field za-full">Nama Tampilan<input name="displayName" className="za-input" disabled={busy} maxLength={100} defaultValue={editing.display_name ?? ''} /></label>
+      {editing && <AdminDialog title={editing.field === 'plan' ? 'Ubah Paket Pengguna' : 'Edit Nama Tampilan'} compact busy={busy} onClose={() => openEditor(null)}>
+        <form className="za-editor" onSubmit={saveUser}>
+          {editing.field === 'plan' ? <>
+            <p className="za-sub za-full">Pengguna: {editing.user.display_name ?? editing.user.id}</p>
+            <label className="za-field za-full">Paket<select name="plan" className="za-input" required disabled={busy} defaultValue={editing.user.plan}>{plans.map((plan) => <option key={plan}>{plan}</option>)}</select><span className="za-sub">Paket VIP memberi akses ke unduhan Free dan VIP.</span></label>
+          </> : <label className="za-field za-full">Nama Tampilan<input name="displayName" className="za-input" disabled={busy} maxLength={100} defaultValue={editing.user.display_name ?? ''} /></label>}
           {error && <p className="za-form-error za-full" role="alert">{error}</p>}
           <div className="za-dialog-actions za-full"><button className="za-button za-secondary" type="button" disabled={busy} onClick={() => openEditor(null)}>Batal</button><button className="za-button za-primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button></div>
         </form>

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { saveAdminApp } from '@/app/admin/actions';
-import { catalogStatuses, mutationFailure } from '@/data/admin';
+import { catalogStatuses, mutationFailure, plans } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 import { AdminDialog } from './dialog';
 
@@ -34,6 +34,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         <label className="za-field">Versi Build<input name="version" className="za-input za-mono" required maxLength={64} defaultValue={app?.version} placeholder="v12.4.0-mod" /></label>
         <label className="za-field">Ukuran File (MB)<input name="sizeMb" className="za-input za-mono" type="number" min="0.01" max="99999999.99" step="0.01" required defaultValue={app?.sizeMb} placeholder="85" /></label>
         <label className="za-field">Status Publikasi<select name="status" className="za-input" defaultValue={app?.status ?? 'Draft'}>{catalogStatuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+        <label className="za-field za-full">Akses Unduhan<select name="accessPlan" className="za-input" required defaultValue={app?.accessPlan ?? 'Free'}>{plans.map((plan) => <option key={plan}>{plan}</option>)}</select><span className="za-sub">Free: semua akun. VIP: hanya akun VIP.</span></label>
         <label className="za-field za-full">Sorotan<input name="highlight" className="za-input" required maxLength={250} defaultValue={app?.highlight} /></label>
         <label className="za-field za-full">Deskripsi<textarea name="description" className="za-input" rows={3} required maxLength={5000} defaultValue={app?.description} /></label>
         <details className="za-extra za-full" open={Boolean(app)}>

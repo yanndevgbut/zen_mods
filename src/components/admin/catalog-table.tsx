@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Gamepad2, Package, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { FileDown, Gamepad2, Package, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { cycleAdminApp, deleteAdminApp } from '@/app/admin/actions';
 import { catalogStatuses, mutationFailure } from '@/data/admin';
 import type { AppItem } from '@/types/app';
+import { ApkEditor } from './apk-editor';
 import { AdminDialog } from './dialog';
 import { useAdminActions } from './shell';
 
@@ -28,6 +29,7 @@ function CatalogIcon({ app }: { app: AppItem }) {
 export function CatalogTable({ items, compact = false }: { items: AppItem[]; compact?: boolean }) {
   const { edit, notify } = useAdminActions();
   const [removing, setRemoving] = useState<AppItem | null>(null);
+  const [editingApk, setEditingApk] = useState<AppItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -66,7 +68,7 @@ export function CatalogTable({ items, compact = false }: { items: AppItem[]; com
       {!removing && error && <p className="za-form-error" role="alert">{error}</p>}
       <div className="za-table-scroll" tabIndex={0} role="region" aria-label={compact ? 'Tabel mod terbaru' : 'Tabel katalog mod'}>
         <table className="za-table">
-          <thead><tr><th scope="col">Aplikasi</th><th scope="col">Kategori</th><th scope="col">{compact ? 'Versi' : 'Versi & Ukuran'}</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+          <thead><tr><th scope="col">Aplikasi</th><th scope="col">Kategori</th><th scope="col">{compact ? 'Versi' : 'Versi & Ukuran'}</th><th scope="col">Status</th><th scope="col">Akses</th><th scope="col">Aksi</th></tr></thead>
           <tbody>
             {items.map((app) => (
               <tr key={app.id}>
@@ -74,17 +76,20 @@ export function CatalogTable({ items, compact = false }: { items: AppItem[]; com
                 <td>{app.category}</td>
                 <td className="za-mono">{app.version}{!compact && <div className="za-sub">{app.sizeMb} MB</div>}</td>
                 <td><StatusBadge label={app.status} tone={app.status === 'Live' ? 'live' : app.status === 'Review' ? 'review' : 'draft'} /></td>
+                <td><StatusBadge label={app.accessPlan} tone={app.accessPlan === 'VIP' ? 'review' : 'draft'} /></td>
                 <td><div className="za-row-buttons">
                   <button className="za-icon-button" type="button" disabled={busy} onClick={() => edit(app)} title="Edit mod" aria-label={`Edit ${app.name}`}><Pencil size={15} /></button>
+                  <button className="za-icon-button" type="button" disabled={busy} onClick={() => setEditingApk(app)} title="Atur path APK" aria-label={`Atur path APK ${app.name}`}><FileDown size={15} /></button>
                   <button className="za-icon-button" type="button" disabled={busy} onClick={() => cycleStatus(app)} title="Ubah status" aria-label={`Ubah status ${app.name}`}><RefreshCw size={15} /></button>
                   <button className="za-icon-button za-icon-danger" type="button" disabled={busy} onClick={() => openDelete(app)} title="Hapus mod" aria-label={`Hapus ${app.name}`}><Trash2 size={15} /></button>
                 </div></td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={5} className="za-empty">Tidak ada mod yang cocok.</td></tr>}
+            {!items.length && <tr><td colSpan={6} className="za-empty">Tidak ada mod yang cocok.</td></tr>}
           </tbody>
         </table>
       </div>
+      {editingApk && <ApkEditor key={editingApk.id} app={editingApk} onClose={() => setEditingApk(null)} onSave={() => { setEditingApk(null); notify('Path APK disimpan'); }} />}
       {removing && <AdminDialog title="Hapus Mod" compact busy={busy} onClose={() => openDelete(null)}>
         <p className="za-delete-copy">Hapus <strong>{removing.name}</strong> dari katalog? Tindakan ini tidak dapat dibatalkan.</p>
         {error && <p className="za-form-error" role="alert">{error}</p>}

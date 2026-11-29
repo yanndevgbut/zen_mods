@@ -1,5 +1,6 @@
 export type AppStatus = 'Live' | 'Review' | 'Draft';
 export type AppKind = 'app' | 'game';
+export type Plan = 'Free' | 'VIP';
 
 export interface AppItem {
   id: string;
@@ -17,6 +18,7 @@ export interface AppItem {
   icon: string;
   banner: string;
   status: AppStatus;
+  accessPlan: Plan;
   featured?: boolean;
   editor?: boolean;
   popular?: boolean;
