@@ -2,17 +2,45 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Crown, ChevronLeft, ChevronRight, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Search, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
-import type { AppItem, Plan } from '@/types/app';
+import { useActionState, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
+import { saveDisplayName, type ProfileResult } from '@/app/(store)/actions';
+import type { getStoreAccount } from '@/lib/supabase/auth';
+import type { AppItem } from '@/types/app';
 
 const categories = [['Semua', Grid2X2], ['Editing', SlidersHorizontal], ['Tools', Wrench], ['Streaming', Headphones], ['Game', Gamepad2]] as const;
 const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Search]] as const;
 type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'detail' | 'search' | 'profile' | 'info';
-type Account = { name: string; email: string; initial: string; plan: Plan };
+type Panel = 'detail' | 'search' | 'profile' | 'account' | 'info';
+type Account = NonNullable<Awaited<ReturnType<typeof getStoreAccount>>>;
+
+function AccountAvatar({ account, size = 30 }: { account: Account | null; size?: number }) {
+  const [failed, setFailed] = useState<string>();
+  const url = account?.avatarUrl;
+  return <span className="store-avatar" aria-hidden="true">{url && failed !== url
+    ? <Image src={url} width={size} height={size} alt="" unoptimized referrerPolicy="no-referrer" onError={() => setFailed(url)} />
+    : account ? account.initial : <UserRound size={18} />}</span>;
+}
+
+function ManageAccount({ account, back }: { account: Account; back: () => void }) {
+  const [result, save, pending] = useActionState<ProfileResult, FormData>(saveDisplayName, { status: 'idle', message: '' });
+  const [name, setName] = useState(account.displayName ?? account.name);
+  return <>
+    <button type="button" className="store-account-back" onClick={back}><ChevronLeft size={18} aria-hidden /> Kembali ke profil</button>
+    <h2>Kelola Akun</h2>
+    <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong>{account.name}</strong><p>{account.email}</p></div></div>
+    <form action={save} className="store-account-form">
+      <label>Username <input name="displayName" value={name} onChange={(event) => setName(event.target.value)} autoComplete="nickname" maxLength={100} required /></label>
+      <p>Nama tampilan di ZEN MODS. Tidak mengubah akun Google.</p>
+      <button className="store-download store-download-large" disabled={pending}>{pending ? 'Menyimpan…' : 'Simpan username'}</button>
+      {result.message && <p role={result.status === 'error' ? 'alert' : 'status'}>{result.message}</p>}
+    </form>
+    <a className="store-account-back" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> Ganti Foto Profil di Google (tab baru)</a>
+    <p>Pilih akun Google yang dipakai untuk login. Setelah mengganti foto, keluar lalu masuk kembali untuk memuat foto terbaru.</p>
+  </>;
+}
 
 function VipBadge() {
   return <span className="store-vip-badge">Khusus VIP</span>;
@@ -60,6 +88,35 @@ function Rail({ title, mode, children, controls = false }: { title: string; mode
 }
 function Dialog({ panel, close, children, title }: { panel: Panel; close: () => void; children: ReactNode; title: string }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const drag = useRef<{ id: number; start: number } | null>(null);
+
+  function startDrag(event: PointerEvent<HTMLSpanElement>) {
+    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { id: event.pointerId, start: event.clientY };
+    ref.current?.setAttribute('data-dragging', '');
+  }
+
+  function moveDrag(event: PointerEvent<HTMLSpanElement>) {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    ref.current?.style.setProperty('--detail-drag-y', `${Math.max(0, event.clientY - current.start)}px`);
+  }
+
+  function endDrag(event: PointerEvent<HTMLSpanElement>, released: boolean) {
+    const current = drag.current;
+    const dialog = ref.current;
+    if (!current || current.id !== event.pointerId || !dialog) return;
+    drag.current = null;
+    if (released && event.clientY - current.start >= 96) {
+      close();
+      return;
+    }
+    dialog.removeAttribute('data-dragging');
+    dialog.style.removeProperty('--detail-drag-y');
+  }
+
   useEffect(() => {
     const el = ref.current;
     const opener = document.activeElement;
@@ -71,7 +128,7 @@ function Dialog({ panel, close, children, title }: { panel: Panel; close: () => 
     return () => { el.close(); document.body.style.overflow = old; if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); };
   }, []);
   return <dialog ref={ref} className={`store-dialog store-dialog-${panel}`} aria-label={title} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
-    <div className="store-dialog-body"><div className="store-dialog-top"><span className="store-drag" aria-hidden /> <button className="store-icon-button" aria-label="Tutup" onClick={close}><X size={21} /></button></div>{children}</div>
+    <div className="store-dialog-body"><div className="store-dialog-top">{panel === 'detail' && <span className="store-drag" aria-hidden onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={(event) => endDrag(event, true)} onPointerCancel={(event) => endDrag(event, false)} onLostPointerCapture={(event) => endDrag(event, false)} />} <button className="store-icon-button" aria-label="Tutup" onClick={close}><X size={21} /></button></div>{children}</div>
   </dialog>;
 }
 function SearchInput({ value, onChange, onEnter }: { value: string; onChange: (value: string) => void; onEnter?: () => void }) {
@@ -138,7 +195,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
     <header className="store-header"><div className="store-wrap store-topbar">
       <button className="store-brand" onClick={() => selectTab('Beranda')}><Image src="/zen.svg" alt="" width={32} height={32} unoptimized /> ZEN MODS</button>
       <nav className="store-desktop-nav" aria-label="Navigasi utama">{desktopNav.map((name) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => selectTab(name)}>{name}</button>)}</nav>
-      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label="Buka pencarian" onClick={() => openSearch()}><Search size={20} /></button><button className="store-icon-button" aria-label="Buka profil" onClick={() => openPanel('profile')}><span className="store-avatar">{account ? account.initial : <UserRound size={18} />}</span></button></div>
+      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label="Buka pencarian" onClick={() => openSearch()}><Search size={20} /></button><button className="store-icon-button" aria-label="Buka profil" onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-main">
       <h1 className="sr-only">Katalog aplikasi dan game ZEN MODS</h1>
@@ -162,7 +219,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
         </button>
       ))}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : info} close={closePanel}>
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
         {selected.accessPlan === 'VIP' && <VipBadge />}
@@ -174,12 +231,14 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
       {panel === 'profile' && <>
         <h2>Akun ZEN MODS</h2>
         {account ? <>
-          <div className="store-account"><span className="store-avatar">{account.initial}</span><div><strong>{account.name}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
+          <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong>{account.name}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
+          <div className="store-profile-group"><button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> Kelola Akun</button></div>
           {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>Dashboard VIP</strong><span>Paket aktif dan aplikasi khusus VIP</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> Keluar</button></form>
         </> : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> Masuk dengan Google</Link>}
         <div className="store-profile-legal"><button onClick={() => showInfo('Kebijakan Privasi')}>Kebijakan Privasi</button></div>
       </>}
+      {panel === 'account' && account && <ManageAccount account={account} back={() => openPanel('profile')} />}
       {panel === 'info' && <><h2>{info}</h2><p>Jika masuk dengan Google, ZEN MODS menggunakan identitas akun untuk autentikasi dan menyimpan profil di Supabase. Katalog bisa dibuka tanpa masuk.</p></>}
     </Dialog>}
   </div>;

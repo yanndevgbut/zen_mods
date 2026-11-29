@@ -10,11 +10,23 @@ export function authNext(value: unknown) {
   return value === '/admin' ? '/admin' : '/';
 }
 
+function googleAvatar(value: unknown) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && /^lh\d+\.googleusercontent\.com$/.test(url.hostname) && !url.username && !url.password && !url.port) return url.href;
+  } catch { /* Missing or invalid Google photo. */ }
+  return null;
+}
+
 export async function getStoreAccount(supabase: Awaited<ReturnType<typeof createClient>>) {
   if (!supabase) return null;
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
-  const name = typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : user.email ?? 'Akun ZEN MODS';
-  const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user.id).maybeSingle();
-  return { name, email: user.email ?? '', initial: Array.from(name.trim())[0]?.toUpperCase() ?? 'Z', plan: profile?.plan ?? ('Free' as const) };
+  const google = user.identities?.find((identity) => identity.provider === 'google')?.identity_data;
+  const fallbackName = typeof google?.full_name === 'string' ? google.full_name.trim() : '';
+  const { data: profile } = await supabase.from('profiles').select('plan, display_name').eq('id', user.id).maybeSingle();
+  const name = profile?.display_name?.trim() || fallbackName || user.email || 'Akun ZEN MODS';
+  const avatarUrl = googleAvatar(google?.picture) ?? googleAvatar(google?.avatar_url);
+  return { name, displayName: profile?.display_name ?? null, email: user.email ?? '', initial: Array.from(name)[0]?.toUpperCase() ?? 'Z', plan: profile?.plan ?? ('Free' as const), avatarUrl };
 }
