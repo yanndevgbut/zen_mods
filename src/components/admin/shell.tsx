@@ -6,9 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Menu, MessageSquare, Plus, Search, Settings, Users, X } from 'lucide-react';
 import type { AppItem } from '@/types/app';
-import { useCatalog } from '@/lib/repositories/catalog';
 import { CatalogEditor } from './catalog-editor';
-import { AdminStateProvider, useAdminState } from './state';
 
 const links = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
@@ -31,13 +29,7 @@ export function useAdminActions() {
   return actions;
 }
 
-export function AdminShell({ children }: { children: ReactNode }) {
-  return <AdminStateProvider><Workspace>{children}</Workspace></AdminStateProvider>;
-}
-
-function Workspace({ children }: { children: ReactNode }) {
-  const { apps } = useCatalog();
-  const { requests } = useAdminState();
+export function AdminShell({ children, name }: { children: ReactNode; name: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -49,7 +41,7 @@ function Workspace({ children }: { children: ReactNode }) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const section = links.find((item) => item.href === pathname) ?? links[0];
-  const pending = requests.filter((request) => request.status === 'pending').length;
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
 
   const notify = useCallback((message: string) => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -116,8 +108,6 @@ function Workspace({ children }: { children: ReactNode }) {
                 {index === 3 && <p className="za-nav-label">Sistem</p>}
                 <Link href={href} className="za-nav-link" aria-current={section.href === href ? 'page' : undefined} onClick={() => setMenu(false)}>
                   <Icon size={18} aria-hidden="true" /><span>{label}</span>
-                  {index === 1 && <span className="za-nav-count za-mono">{apps.length}</span>}
-                  {index === 2 && <span className="za-nav-count za-mono" aria-label={`${pending} request menunggu`}>{pending}</span>}
                 </Link>
               </div>
             ))}
@@ -125,8 +115,8 @@ function Workspace({ children }: { children: ReactNode }) {
           <div className="za-sidebar-foot">
             <Link href="/" className="za-store-link">Lihat ZEN MODS <ArrowUpRight size={15} aria-hidden="true" /></Link>
             <div className="za-account">
-              <span className="za-avatar">YW</span>
-              <div><strong>Yann waras</strong><span>Super Admin</span></div>
+              <span className="za-avatar" aria-hidden="true">{initials}</span>
+              <div><strong>{name}</strong><span>Super Admin</span></div>
             </div>
           </div>
         </aside>

@@ -3,8 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import type { Database } from './database.types';
 import { getSupabaseConfig } from './env';
 
-// Wire into src/proxy.ts only when enabling Supabase Auth. Return this response
-// to preserve the refreshed cookies and prevent caching across users.
+// Preserve refreshed cookies and prevent caching across users.
 export async function updateSession(request: NextRequest) {
   const config = getSupabaseConfig();
   let response = NextResponse.next({ request });

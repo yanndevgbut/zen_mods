@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AdminShell } from '@/components/admin/shell';
+import { AdminAccessMessage, getAdminAccess } from './access';
 import './admin.css';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: { default: 'Admin Console | ZEN MODS', template: '%s | ZEN MODS Admin' },
@@ -9,6 +12,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <AdminShell>{children}</AdminShell>;
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const access = await getAdminAccess();
+  if (!access.ok) return <AdminAccessMessage unavailable={access.unavailable} />;
+  return <AdminShell name={access.name}>{children}</AdminShell>;
 }

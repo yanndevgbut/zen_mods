@@ -1,26 +1,34 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Inbox, MessageSquare, X } from 'lucide-react';
-import { editableRoles, settingRows } from '@/data/admin';
-import type { AdminSettings, EditableRole, RequestStatus } from '@/data/admin';
+import { useState, type FormEvent } from 'react';
+import { Check, Inbox, MessageSquare, Pencil, X } from 'lucide-react';
+import { renameAdminUser, reviewAdminRequest } from '@/app/admin/actions';
+import { mutationFailure, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
 import { StatusBadge } from './catalog-table';
+import { AdminDialog } from './dialog';
 import { useAdminActions } from './shell';
-import { useAdminState } from './state';
 
 const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' } as const;
 const pointFormat = new Intl.NumberFormat('id-ID');
 
-export function RequestsView() {
-  const { requests, update } = useAdminState();
+export function RequestsView({ requests }: { requests: AdminRequest[] }) {
   const { notify } = useAdminActions();
   const [filter, setFilter] = useState<'pending' | 'all'>('pending');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const pendingCount = requests.filter((request) => request.status === 'pending').length;
   const visible = filter === 'pending' ? requests.filter((request) => request.status === 'pending') : requests;
 
-  function decide(id: string, status: Exclude<RequestStatus, 'pending'>) {
-    update((current) => ({ ...current, requests: current.requests.map((request) => request.id === id && request.status === 'pending' ? { ...request, status } : request) }));
-    notify(status === 'approved' ? 'Request disetujui' : 'Request ditolak');
+  async function decide(id: string, status: RequestDecision) {
+    if (busy) return;
+    setBusy(id);
+    setError('');
+    try {
+      const result = await reviewAdminRequest(id, status);
+      if (!result.ok) { setError(result.error); return; }
+      notify(status === 'approved' ? 'Request disetujui' : 'Request ditolak');
+    } catch { setError(mutationFailure); }
+    finally { setBusy(null); }
   }
 
   return (
@@ -32,69 +40,80 @@ export function RequestsView() {
         </div>
         <p className="za-sub za-mono">{visible.length} request</p>
       </div>
+      {error && <p className="za-form-error" role="alert">{error}</p>}
       {visible.map((request) => (
-        <article className="za-panel za-request" key={request.id}>
+        <article className="za-panel za-request" key={request.id} aria-busy={busy === request.id}>
           <span className="za-request-icon"><MessageSquare size={19} aria-hidden="true" /></span>
-          <div className="za-request-body"><h2>{request.app}</h2><p className="za-sub">{request.user}</p><p>{request.note}</p></div>
+          <div className="za-request-body"><h2>{request.app_name}</h2><p className="za-sub">{request.kind === 'update' ? 'Pembaruan' : 'Mod baru'} · {request.requester?.display_name ?? request.requester_id}</p><p>{request.note}</p></div>
           {request.status === 'pending' ? <div className="za-request-actions">
-            <button className="za-button za-secondary" onClick={() => decide(request.id, 'rejected')} aria-label={`Tolak request ${request.app}`}><X size={16} aria-hidden="true" />Tolak</button>
-            <button className="za-button za-primary" onClick={() => decide(request.id, 'approved')} aria-label={`Setujui request ${request.app}`}><Check size={16} aria-hidden="true" />Setujui</button>
+            <button className="za-button za-secondary" disabled={busy !== null} onClick={() => decide(request.id, 'rejected')} aria-label={`Tolak request ${request.app_name}`}><X size={16} aria-hidden="true" />Tolak</button>
+            <button className="za-button za-primary" disabled={busy !== null} onClick={() => decide(request.id, 'approved')} aria-label={`Setujui request ${request.app_name}`}><Check size={16} aria-hidden="true" />Setujui</button>
           </div> : <StatusBadge label={requestLabels[request.status]} tone={request.status === 'approved' ? 'live' : 'danger'} />}
         </article>
       ))}
-      {!visible.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Antrean kosong</h2><p className="za-sub">Tidak ada request yang menunggu tinjauan.</p></div>}
+      {!visible.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Antrean kosong</h2><p className="za-sub">{filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan.' : 'Belum ada request.'}</p></div>}
     </section>
   );
 }
 
-export function UsersView() {
-  const { users, update } = useAdminState();
+export function UsersView({ users }: { users: AdminUser[] }) {
   const { notify } = useAdminActions();
+  const [editing, setEditing] = useState<AdminUser | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  function changeRole(id: string, role: EditableRole) {
-    update((current) => ({ ...current, users: current.users.map((user) => user.id === id && user.role !== 'Super Admin' ? { ...user, role } : user) }));
-    notify(`Role pengguna diubah menjadi ${role}`);
+  function openEditor(user: AdminUser | null) {
+    setError('');
+    setEditing(user);
+  }
+
+  async function rename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !editing) return;
+    const name = String(new FormData(event.currentTarget).get('displayName') ?? '');
+    setBusy(true);
+    setError('');
+    try {
+      const result = await renameAdminUser(editing.id, name);
+      if (!result.ok) { setError(result.error); return; }
+      notify('Nama tampilan diperbarui');
+      openEditor(null);
+    } catch { setError(mutationFailure); }
+    finally { setBusy(false); }
   }
 
   return (
     <section className="za-panel" aria-labelledby="za-users">
-      <div className="za-panel-head"><h2 id="za-users">Daftar Pengguna Terdaftar</h2><p className="za-sub za-mono">{users.length} pengguna</p></div>
+      <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><p className="za-sub za-mono">{users.length} pengguna</p></div>
       <div className="za-table-scroll" tabIndex={0} role="region" aria-label="Tabel pengguna">
         <table className="za-table za-users-table">
-          <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Aksi</th></tr></thead>
           <tbody>{users.map((user) => (
             <tr key={user.id}>
-              <td><strong>{user.name}</strong><div className="za-sub">{user.email}</div></td>
-              <td>{user.role === 'Super Admin' ? <span className="za-tag">SUPER ADMIN</span> : <select className="za-input za-role-select" aria-label={`Role ${user.name}`} value={user.role} onChange={(event) => changeRole(user.id, event.target.value as EditableRole)}>{editableRoles.map((role) => <option key={role}>{role}</option>)}</select>}</td>
+              <td><strong>{user.display_name ?? 'Tanpa nama'}</strong><div className="za-sub za-mono">{user.id}</div></td>
+              <td>{user.role === 'Super Admin' ? <span className="za-tag">SUPER ADMIN</span> : user.role}</td>
               <td className="za-mono">{pointFormat.format(user.points)}</td>
-              <td><StatusBadge label="Aktif" tone="live" /></td>
+              <td><button className="za-icon-button" type="button" onClick={() => openEditor(user)} title="Edit nama tampilan" aria-label={`Edit nama tampilan ${user.display_name ?? user.id}`}><Pencil size={15} /></button></td>
             </tr>
-          ))}</tbody>
+          ))}{!users.length && <tr><td colSpan={4} className="za-empty">Belum ada profil pengguna.</td></tr>}</tbody>
         </table>
       </div>
+      {editing && <AdminDialog title="Edit Nama Tampilan" compact busy={busy} onClose={() => openEditor(null)}>
+        <form className="za-editor" onSubmit={rename}>
+          <label className="za-field za-full">Nama Tampilan<input name="displayName" className="za-input" disabled={busy} maxLength={100} defaultValue={editing.display_name ?? ''} /></label>
+          {error && <p className="za-form-error za-full" role="alert">{error}</p>}
+          <div className="za-dialog-actions za-full"><button className="za-button za-secondary" type="button" disabled={busy} onClick={() => openEditor(null)}>Batal</button><button className="za-button za-primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button></div>
+        </form>
+      </AdminDialog>}
     </section>
   );
 }
 
 export function SettingsView() {
-  const { settings, update } = useAdminState();
-  const { notify } = useAdminActions();
-
-  function toggle(key: keyof AdminSettings) {
-    update((current) => ({ ...current, settings: { ...current.settings, [key]: !current.settings[key] } }));
-    notify('Pengaturan diperbarui');
-  }
-
   return (
-    <section className="za-panel za-settings" aria-labelledby="za-settings">
-      <div className="za-panel-head"><h2 id="za-settings">Preferensi Sistem</h2><span className="za-tag">LOKAL</span></div>
-      {settingRows.map(({ key, detail, label }) => (
-        <div className="za-setting" key={key}>
-          <div><h3 id={`za-setting-${key}`}>{label}</h3><p className="za-sub" id={`za-setting-detail-${key}`}>{detail}</p></div>
-          <button type="button" className="za-switch" role="switch" aria-checked={settings[key]} aria-labelledby={`za-setting-${key}`} aria-describedby={`za-setting-detail-${key}`} onClick={() => toggle(key)}><span /></button>
-        </div>
-      ))}
-      <p className="za-demo-note">Preferensi disimpan di browser ini. Tidak mengubah layanan publik atau menjalankan pemindaian file.</p>
+    <section className="za-panel za-blank" aria-labelledby="za-settings">
+      <h2 id="za-settings">Pengaturan belum tersedia</h2>
+      <p className="za-sub">Pemindaian APK, kontrol request publik, dan mode pemeliharaan belum dapat diatur dari konsol ini.</p>
     </section>
   );
 }

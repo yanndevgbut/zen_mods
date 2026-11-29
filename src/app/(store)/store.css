@@ -111,7 +111,6 @@
 .store-detail-head > div, .store-account > div:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .store-detail-head small { color: var(--accent-text); }
 .store-bookmark[aria-pressed='true'] { color: var(--accent-text); }
-.store-demo-note { text-align: center; }
 .store-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; border-block: 1px solid var(--border); padding-block: 10px; text-align: center; }
 .store-metrics dt { color: var(--text-secondary); font-size: .74rem; }
 .store-metrics dd { font-weight: 800; font-size: .84rem; overflow-wrap: anywhere; }

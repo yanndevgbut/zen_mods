@@ -1,0 +1,104 @@
+'use server';
+
+import { randomUUID } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+import { catalogStatuses, mutationFailure, type AdminMutation, type RequestDecision } from '@/data/admin';
+import type { Database } from '@/lib/supabase/database.types';
+import type { AppStatus } from '@/types/app';
+import { getAdminAccess } from './access';
+
+type AppInsert = Database['public']['Tables']['apps']['Insert'];
+const inaccessible: AdminMutation = { ok: false, error: 'Akses Super Admin tidak dapat diverifikasi.' };
+const unchanged: AdminMutation = { ok: false, error: 'Tidak ada perubahan tersimpan. Data mungkin sudah berubah; muat ulang halaman.' };
+const validId = (id: unknown) => typeof id === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+
+function saved(catalog = false): AdminMutation {
+  revalidatePath(catalog ? '/' : '/admin', 'layout');
+  return { ok: true };
+}
+
+function parseApp(fields: FormData) {
+  const text = (key: string) => String(fields.get(key) ?? '').trim();
+  const name = text('name');
+  const size_mb = Number(text('sizeMb'));
+  const highlight = text('highlight');
+  const description = text('description');
+  const developer = text('developer');
+  const category = text('category');
+  const version = text('version');
+  const kind = text('kind');
+  const status = text('status') as AppStatus;
+  const icon = text('icon') || '/admin/mod-placeholder.svg';
+  const banner = text('banner') || '/admin/mod-placeholder.svg';
+  const features = text('features').split('\n').map((feature) => feature.trim()).filter(Boolean);
+  const validAsset = (value: string) => {
+    if (value.length > 2048 || /[\\\s\x00-\x1f\x7f]/.test(value)) return false;
+    if (/^\/(?!\/)/.test(value)) return true;
+    try {
+      const url = new URL(value);
+      return /^https?:\/\//i.test(value) && !url.username && !url.password;
+    } catch { return false; }
+  };
+  if (!name || name.length > 120 || !developer || developer.length > 120 || !category || category.length > 80 || !version || version.length > 64 || !highlight || highlight.length > 250 || !description || description.length > 5000) return null;
+  if (!Number.isFinite(size_mb) || size_mb < 0.01 || size_mb > 99999999.99 || features.length > 20) return null;
+  if ((kind !== 'game' && kind !== 'app') || !catalogStatuses.includes(status) || !validAsset(icon) || !validAsset(banner)) return null;
+  return { name, developer, kind, category, version, size_mb, highlight, description, icon, banner, features, status,
+    featured: fields.has('featured'), editor: fields.has('editor'), popular: fields.has('popular') } satisfies Omit<AppInsert, 'slug'>;
+}
+
+export async function saveAdminApp(id: string | null, fields: FormData): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (id !== null && !validId(id)) return unchanged;
+  const app = parseApp(fields);
+  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' };
+  if (id !== null) {
+    const { data, error } = await access.supabase.from('apps').update(app).eq('id', id).select('id').maybeSingle();
+    if (error) return { ok: false, error: mutationFailure };
+    return data ? saved(true) : unchanged;
+  }
+
+  const base = app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
+  let response = await access.supabase.from('apps').insert({ ...app, slug: base }).select('id').single();
+  if (response.error?.code === '23505') {
+    response = await access.supabase.from('apps').insert({ ...app, slug: `${base}-${randomUUID().slice(0, 8)}` }).select('id').single();
+  }
+  return response.error || !response.data ? { ok: false, error: mutationFailure } : saved(true);
+}
+
+export async function cycleAdminApp(id: string, previous: AppStatus): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id) || !catalogStatuses.includes(previous)) return unchanged;
+  const status = catalogStatuses[(catalogStatuses.indexOf(previous) + 1) % catalogStatuses.length];
+  const { data, error } = await access.supabase.from('apps').update({ status }).eq('id', id).eq('status', previous).select('id').maybeSingle();
+  if (error) return { ok: false, error: mutationFailure };
+  return data ? saved(true) : unchanged;
+}
+
+export async function deleteAdminApp(id: string): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id)) return unchanged;
+  const { data, error } = await access.supabase.from('apps').delete().eq('id', id).select('id').maybeSingle();
+  if (error) return { ok: false, error: mutationFailure };
+  return data ? saved(true) : unchanged;
+}
+
+export async function reviewAdminRequest(id: string, status: RequestDecision): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id) || (status !== 'approved' && status !== 'rejected')) return unchanged;
+  const { data, error } = await access.supabase.from('requests').update({ status }).eq('id', id).eq('status', 'pending').select('id').maybeSingle();
+  if (error) return { ok: false, error: mutationFailure };
+  return data ? saved() : unchanged;
+}
+
+export async function renameAdminUser(id: string, name: string): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id) || typeof name !== 'string' || name.trim().length > 100) return unchanged;
+  const { data, error } = await access.supabase.from('profiles').update({ display_name: name.trim() || null }).eq('id', id).select('id').maybeSingle();
+  if (error) return { ok: false, error: mutationFailure };
+  return data ? saved() : unchanged;
+}
