@@ -55,6 +55,8 @@ type ModRequest = {
   app_id: string | null;
   kind: RequestKind;
   note: string;
+  app_url: string | null;
+  mod_details: string | null;
   status: RequestStatus;
   reviewed_by: string | null;
   reviewed_at: string | null;
@@ -79,7 +81,7 @@ export type Database = {
       profiles: Table<Profile, WithDefaults<Profile, 'display_name' | 'avatar_url' | 'role' | 'plan' | 'points' | 'created_at'>>;
       app_download_links: Table<{ app_id: string; free_url: string | null; vip_url: string | null; use_private_apk: boolean }, { app_id: string; free_url?: string | null; vip_url?: string | null; use_private_apk?: boolean }>;
       app_downloads: Table<{ app_id: string; object_path: string }, { app_id: string; object_path: string }, [{ foreignKeyName: 'app_downloads_app_id_fkey'; columns: ['app_id']; isOneToOne: true; referencedRelation: 'apps'; referencedColumns: ['id'] }]>;
-      requests: Table<ModRequest, WithDefaults<ModRequest, 'id' | 'requester_id' | 'app_id' | 'kind' | 'status' | 'reviewed_by' | 'reviewed_at' | 'created_at'>, [
+      requests: Table<ModRequest, WithDefaults<ModRequest, 'id' | 'requester_id' | 'app_id' | 'app_url' | 'mod_details' | 'kind' | 'status' | 'reviewed_by' | 'reviewed_at' | 'created_at'>, [
         ...ProfileRelationship<'requests_requester_id_fkey', 'requester_id'>,
         ...ProfileRelationship<'requests_reviewed_by_fkey', 'reviewed_by'>,
         { foreignKeyName: 'requests_app_id_fkey'; columns: ['app_id']; isOneToOne: false; referencedRelation: 'apps'; referencedColumns: ['id'] },
@@ -87,6 +89,7 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null })[] };
       set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
       save_catalog_app: { Args: { target_app_id: string | null; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean }; Returns: string | null };
       resolve_app_download: { Args: { app_slug: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };

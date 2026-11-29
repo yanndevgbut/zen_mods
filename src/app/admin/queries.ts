@@ -59,7 +59,7 @@ export async function readCatalog(supabase: AdminClient, { page, query, status }
 
 export function readRequests(supabase: AdminClient, { page, query, filter }: ReturnType<typeof parseListParams> & { filter: 'pending' | 'all' }) {
   const request = supabase.from('requests')
-    .select('id, app_name, kind, note, requester_id, status, requester:profiles!requests_requester_id_fkey(display_name)');
+    .select('id, app_name, kind, note, app_url, mod_details, requester_id, status, requester:profiles!requests_requester_id_fkey(display_name)');
   if (filter === 'pending') request.eq('status', 'pending');
   if (query) request.or(`app_name.imatch.${quotedSubstring(query)}`);
   return readPage<AdminRequest>((first, last) => request.order('created_at', { ascending: false }).order('id').range(first, last), page,
@@ -67,12 +67,7 @@ export function readRequests(supabase: AdminClient, { page, query, filter }: Ret
 }
 
 export function readUsers(supabase: AdminClient, { page, query }: ReturnType<typeof parseListParams>) {
-  const request = supabase.from('profiles').select('id, display_name, role, points, plan');
-  if (query) {
-    const matchId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(query);
-    request.or(`display_name.imatch.${quotedSubstring(query)}${matchId ? `,id.eq.${query}` : ''}`);
-  }
-  return readPage<AdminUser>((first, last) => request.order('created_at', { ascending: false }).order('id').range(first, last), page,
+  return readPage<AdminUser>((first) => supabase.rpc('list_admin_users', { search_term: query, row_offset: first }), page,
     'Gagal memuat profil pengguna. Muat ulang halaman dan coba lagi.');
 }
 

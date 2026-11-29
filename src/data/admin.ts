@@ -3,10 +3,10 @@ import type { AppItem, Plan } from '@/types/app';
 
 type Tables = Database['public']['Tables'];
 
-export type AdminRequest = Pick<Tables['requests']['Row'], 'id' | 'app_name' | 'kind' | 'note' | 'requester_id' | 'status'> & {
+export type AdminRequest = Pick<Tables['requests']['Row'], 'id' | 'app_name' | 'kind' | 'note' | 'app_url' | 'mod_details' | 'requester_id' | 'status'> & {
   requester: { display_name: string | null } | null;
 };
-export type AdminUser = Pick<Tables['profiles']['Row'], 'id' | 'display_name' | 'role' | 'points' | 'plan'>;
+export type AdminUser = Database['public']['Functions']['list_admin_users']['Returns'][number];
 export type RequestDecision = Exclude<AdminRequest['status'], 'pending'>;
 export const catalogStatuses = ['Live', 'Review', 'Draft'] as const satisfies readonly AppItem['status'][];
 export const plans = ['Free', 'VIP'] as const satisfies readonly Plan[];

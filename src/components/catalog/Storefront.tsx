@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
-import { saveDisplayName, type ProfileResult } from '@/app/(store)/actions';
+import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, MessageSquare, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
+import { saveDisplayName, submitModRequest, type ProfileResult } from '@/app/(store)/actions';
 import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { AppItem } from '@/types/app';
 
@@ -13,7 +13,7 @@ const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Searc
 type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'detail' | 'search' | 'profile' | 'account' | 'info';
+type Panel = 'detail' | 'search' | 'profile' | 'account' | 'request' | 'info';
 type Account = NonNullable<Awaited<ReturnType<typeof getStoreAccount>>>;
 
 function AccountAvatar({ account, size = 30 }: { account: Account | null; size?: number }) {
@@ -39,6 +39,25 @@ function ManageAccount({ account, back }: { account: Account; back: () => void }
     </form>
     <a className="store-account-back" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> Ganti Foto Profil di Google (tab baru)</a>
     <p>Pilih akun Google yang dipakai untuk login. Setelah mengganti foto, keluar lalu masuk kembali untuk memuat foto terbaru.</p>
+  </>;
+}
+
+function RequestMod({ back }: { back: () => void }) {
+  const [result, submit, pending] = useActionState<ProfileResult, FormData>(submitModRequest, { status: 'idle', message: '' });
+  const [draft, setDraft] = useState({ appName: '', appUrl: '', modDetails: '', description: '' });
+  const update = (field: keyof typeof draft, value: string) => setDraft((previous) => ({ ...previous, [field]: value }));
+  return <>
+    <button type="button" className="store-account-back" onClick={back}><ChevronLeft size={18} aria-hidden /> Kembali ke profil</button>
+    <h2>Request Mod</h2>
+    {result.status === 'saved' ? <p role="status">{result.message}</p> : <form action={submit} className="store-account-form">
+      <label>Nama aplikasi <input name="appName" value={draft.appName} onChange={(event) => update('appName', event.target.value)} maxLength={160} required /></label>
+      <label>Link aplikasi <input name="appUrl" type="url" value={draft.appUrl} onChange={(event) => update('appUrl', event.target.value)} placeholder="https://…" maxLength={2048} required /></label>
+      <p>Gunakan link HTTPS dari Play Store atau situs aplikasi yang ditemukan lewat Google.</p>
+      <label>Bagian yang ingin dimodifikasi <textarea name="modDetails" value={draft.modDetails} onChange={(event) => update('modDetails', event.target.value)} rows={2} maxLength={1000} required /></label>
+      <label>Deskripsi <textarea name="description" value={draft.description} onChange={(event) => update('description', event.target.value)} rows={3} maxLength={2000} required /></label>
+      {result.status === 'error' && <p role="alert">{result.message}</p>}
+      <button className="store-download store-download-large" disabled={pending}>{pending ? 'Mengirim…' : 'Kirim request'}</button>
+    </form>}
   </>;
 }
 
@@ -219,7 +238,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
         </button>
       ))}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : info} close={closePanel}>
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : panel === 'request' ? 'Request Mod' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
         {selected.accessPlan === 'VIP' && <VipBadge />}
@@ -232,13 +251,14 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
         <h2>Akun ZEN MODS</h2>
         {account ? <>
           <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong>{account.name}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
-          <div className="store-profile-group"><button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> Kelola Akun</button></div>
+          <div className="store-profile-group"><button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> Kelola Akun</button><button type="button" onClick={() => openPanel('request')}><MessageSquare size={18} aria-hidden /> Request Mod</button></div>
           {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>Dashboard VIP</strong><span>Paket aktif dan aplikasi khusus VIP</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> Keluar</button></form>
         </> : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> Masuk dengan Google</Link>}
         <div className="store-profile-legal"><button onClick={() => showInfo('Kebijakan Privasi')}>Kebijakan Privasi</button></div>
       </>}
       {panel === 'account' && account && <ManageAccount account={account} back={() => openPanel('profile')} />}
+      {panel === 'request' && account && <RequestMod back={() => openPanel('profile')} />}
       {panel === 'info' && <><h2>{info}</h2><p>Jika masuk dengan Google, ZEN MODS menggunakan identitas akun untuk autentikasi dan menyimpan profil di Supabase. Katalog bisa dibuka tanpa masuk.</p></>}
     </Dialog>}
   </div>;

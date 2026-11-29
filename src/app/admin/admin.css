@@ -143,7 +143,10 @@
 .za-shell .za-request { flex-direction: row; align-items: center; }
 .za-shell .za-request-icon { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text); }
 .za-shell .za-request-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.za-shell .za-request-body > p:last-child { margin-top: 6px; }
+.za-shell .za-request-body > p + p { margin-top: 6px; }
+.za-shell .za-request-body a { color: var(--accent-text); text-decoration: underline; }
+.za-shell .za-request-text { white-space: pre-wrap; }
+.za-shell .za-user-identity { max-width: 20rem; overflow-wrap: anywhere; }
 .za-shell .za-request-actions, .za-shell .za-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .za-shell .za-blank { align-items: center; text-align: center; padding: 36px 18px; color: var(--text-secondary); }
 .za-shell .za-blank h2 { color: var(--text-primary); }

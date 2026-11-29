@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { Check, Inbox, MessageSquare, Pencil, X } from 'lucide-react';
 import { renameAdminUser, reviewAdminRequest, setAdminUserPlan } from '@/app/admin/actions';
 import { mutationFailure, plans, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
+import { normalizeRequestLink } from '@/lib/request-link';
 import { StatusBadge } from './catalog-table';
 import { AdminDialog } from './dialog';
 import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
 
 const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' } as const;
 const pointFormat = new Intl.NumberFormat('id-ID');
+const userName = (user: AdminUser) => user.display_name?.trim() || user.account_name || 'Nama tidak tersedia';
 
 export function RequestsView({ requests, filter, filterLinks, query, children }: {
   requests: AdminRequest[];
@@ -46,16 +48,17 @@ export function RequestsView({ requests, filter, filterLinks, query, children }:
         <p className="za-sub za-mono">{requests.length} request</p>
       </div>
       {error && <p className="za-form-error" role="alert">{error}</p>}
-      {requests.map((request) => (
-        <article className="za-panel za-request" key={request.id} aria-busy={busy === request.id}>
+      {requests.map((request) => {
+        const appUrl = request.app_url && normalizeRequestLink(request.app_url);
+        return <article className="za-panel za-request" key={request.id} aria-busy={busy === request.id}>
           <span className="za-request-icon"><MessageSquare size={19} aria-hidden="true" /></span>
-          <div className="za-request-body"><h2>{request.app_name}</h2><p className="za-sub">{request.kind === 'update' ? 'Pembaruan' : 'Mod baru'} · {request.requester?.display_name ?? request.requester_id}</p><p>{request.note}</p></div>
+          <div className="za-request-body"><h2>{request.app_name}</h2><p className="za-sub">{request.kind === 'update' ? 'Pembaruan' : 'Mod baru'} · {request.requester?.display_name ?? 'Pengguna ZEN MODS'}</p>{appUrl && <p><a href={appUrl} target="_blank" rel="noopener noreferrer">Buka link aplikasi (tab baru)</a></p>}{request.mod_details && <p className="za-request-text"><strong>Bagian yang ingin dimodifikasi:</strong> {request.mod_details}</p>}<p className="za-request-text">{request.note}</p></div>
           {request.status === 'pending' ? <div className="za-request-actions">
             <button className="za-button za-secondary" disabled={busy !== null} onClick={() => decide(request.id, 'rejected')} aria-label={`Tolak request ${request.app_name}`}><X size={16} aria-hidden="true" />Tolak</button>
             <button className="za-button za-primary" disabled={busy !== null} onClick={() => decide(request.id, 'approved')} aria-label={`Setujui request ${request.app_name}`}><Check size={16} aria-hidden="true" />Setujui</button>
           </div> : <StatusBadge label={requestLabels[request.status]} tone={request.status === 'approved' ? 'live' : 'danger'} />}
-        </article>
-      ))}
+        </article>;
+      })}
       {!requests.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Tidak ada request di halaman ini</h2><p className="za-sub">{query ? 'Coba kata pencarian lain.' : filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan di halaman ini.' : 'Pilih halaman sebelumnya jika tersedia.'}</p></div>}
       {children}
     </section>
@@ -93,19 +96,19 @@ export function UsersView({ users, query, children }: { users: AdminUser[]; quer
 
   return (
     <section className="za-panel" aria-labelledby="za-users">
-      <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><AdminSearch path="/admin/users" query={query} label="Cari pengguna" placeholder="Cari nama atau ID..." /><p className="za-sub za-mono">{users.length} pengguna</p></div>
+      <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><AdminSearch path="/admin/users" query={query} label="Cari pengguna" placeholder="Cari nama atau email..." /><p className="za-sub za-mono">{users.length} pengguna</p></div>
       <div className="za-table-scroll" tabIndex={0} role="region" aria-label="Tabel pengguna">
         <table className="za-table za-users-table">
           <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Paket</th><th scope="col">Aksi</th></tr></thead>
           <tbody>{users.map((user) => (
             <tr key={user.id}>
-              <td><strong>{user.display_name ?? 'Tanpa nama'}</strong><div className="za-sub za-mono">{user.id}</div></td>
+              <td className="za-user-identity"><strong>{userName(user)}</strong><div className="za-sub">{user.email || 'Email tidak tersedia'}</div></td>
               <td>{user.role === 'Super Admin' ? <span className="za-tag">SUPER ADMIN</span> : user.role}</td>
               <td className="za-mono">{pointFormat.format(user.points)}</td>
               <td><StatusBadge label={user.plan} tone={user.plan === 'VIP' ? 'review' : 'draft'} /></td>
               <td><div className="za-row-buttons">
-                <button className="za-icon-button" type="button" onClick={() => openEditor(user)} title="Edit nama tampilan" aria-label={`Edit nama tampilan ${user.display_name ?? user.id}`}><Pencil size={15} /></button>
-                <button className="za-button za-secondary" type="button" onClick={() => openEditor(user, 'plan')} aria-label={`Ubah paket ${user.display_name ?? user.id}`}>Ubah paket</button>
+                <button className="za-icon-button" type="button" onClick={() => openEditor(user)} title="Edit nama tampilan" aria-label={`Edit nama tampilan ${userName(user)}`}><Pencil size={15} /></button>
+                <button className="za-button za-secondary" type="button" onClick={() => openEditor(user, 'plan')} aria-label={`Ubah paket ${userName(user)}`}>Ubah paket</button>
               </div></td>
             </tr>
           ))}{!users.length && <tr><td colSpan={5} className="za-empty">Tidak ada profil pengguna di halaman ini.</td></tr>}</tbody>
@@ -115,7 +118,7 @@ export function UsersView({ users, query, children }: { users: AdminUser[]; quer
       {editing && <AdminDialog title={editing.field === 'plan' ? 'Ubah Paket Pengguna' : 'Edit Nama Tampilan'} compact busy={busy} onClose={() => openEditor(null)}>
         <form className="za-editor" onSubmit={saveUser}>
           {editing.field === 'plan' ? <>
-            <p className="za-sub za-full">Pengguna: {editing.user.display_name ?? editing.user.id}</p>
+            <p className="za-sub za-full">Pengguna: {userName(editing.user)}</p>
             <label className="za-field za-full">Paket<select name="plan" className="za-input" required disabled={busy} defaultValue={editing.user.plan}>{plans.map((plan) => <option key={plan}>{plan}</option>)}</select><span className="za-sub">Paket VIP memberi akses ke unduhan Free dan VIP.</span></label>
           </> : <label className="za-field za-full">Nama Tampilan<input name="displayName" className="za-input" disabled={busy} maxLength={100} defaultValue={editing.user.display_name ?? ''} /></label>}
           {error && <p className="za-form-error za-full" role="alert">{error}</p>}
