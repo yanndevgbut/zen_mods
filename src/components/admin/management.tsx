@@ -1,23 +1,27 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import Link from 'next/link';
 import { Check, Inbox, MessageSquare, Pencil, X } from 'lucide-react';
 import { renameAdminUser, reviewAdminRequest, setAdminUserPlan } from '@/app/admin/actions';
 import { mutationFailure, plans, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
 import { StatusBadge } from './catalog-table';
 import { AdminDialog } from './dialog';
-import { useAdminActions } from './shell';
+import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
 
 const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' } as const;
 const pointFormat = new Intl.NumberFormat('id-ID');
 
-export function RequestsView({ requests }: { requests: AdminRequest[] }) {
+export function RequestsView({ requests, filter, filterLinks, query, children }: {
+  requests: AdminRequest[];
+  filter: 'pending' | 'all';
+  filterLinks: Record<'pending' | 'all', string>;
+  query: string;
+  children: ReactNode;
+}) {
   const { notify } = useAdminActions();
-  const [filter, setFilter] = useState<'pending' | 'all'>('pending');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const pendingCount = requests.filter((request) => request.status === 'pending').length;
-  const visible = filter === 'pending' ? requests.filter((request) => request.status === 'pending') : requests;
 
   async function decide(id: string, status: RequestDecision) {
     if (busy) return;
@@ -34,14 +38,15 @@ export function RequestsView({ requests }: { requests: AdminRequest[] }) {
   return (
     <section className="za-stack" aria-label="Moderasi request">
       <div className="za-panel-head za-request-head">
-        <div className="za-filters" role="group" aria-label="Filter antrean request">
-          <button className="za-filter" aria-pressed={filter === 'pending'} onClick={() => setFilter('pending')}>Menunggu ({pendingCount})</button>
-          <button className="za-filter" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Semua request</button>
-        </div>
-        <p className="za-sub za-mono">{visible.length} request</p>
+        <nav className="za-filters" aria-label="Filter antrean request">
+          <Link className="za-filter" href={filterLinks.pending} prefetch={false} aria-current={filter === 'pending' ? 'true' : undefined}>Menunggu <AdminLinkPending /></Link>
+          <Link className="za-filter" href={filterLinks.all} prefetch={false} aria-current={filter === 'all' ? 'true' : undefined}>Semua request <AdminLinkPending /></Link>
+        </nav>
+        <AdminSearch path="/admin/requests" query={query} filters={filter === 'all' ? { filter } : undefined} label="Cari request" placeholder="Cari nama mod..." />
+        <p className="za-sub za-mono">{requests.length} request</p>
       </div>
       {error && <p className="za-form-error" role="alert">{error}</p>}
-      {visible.map((request) => (
+      {requests.map((request) => (
         <article className="za-panel za-request" key={request.id} aria-busy={busy === request.id}>
           <span className="za-request-icon"><MessageSquare size={19} aria-hidden="true" /></span>
           <div className="za-request-body"><h2>{request.app_name}</h2><p className="za-sub">{request.kind === 'update' ? 'Pembaruan' : 'Mod baru'} · {request.requester?.display_name ?? request.requester_id}</p><p>{request.note}</p></div>
@@ -51,12 +56,13 @@ export function RequestsView({ requests }: { requests: AdminRequest[] }) {
           </div> : <StatusBadge label={requestLabels[request.status]} tone={request.status === 'approved' ? 'live' : 'danger'} />}
         </article>
       ))}
-      {!visible.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Antrean kosong</h2><p className="za-sub">{filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan.' : 'Belum ada request.'}</p></div>}
+      {!requests.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Tidak ada request di halaman ini</h2><p className="za-sub">{query ? 'Coba kata pencarian lain.' : filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan di halaman ini.' : 'Pilih halaman sebelumnya jika tersedia.'}</p></div>}
+      {children}
     </section>
   );
 }
 
-export function UsersView({ users }: { users: AdminUser[] }) {
+export function UsersView({ users, query, children }: { users: AdminUser[]; query: string; children: ReactNode }) {
   const { notify } = useAdminActions();
   const [editing, setEditing] = useState<{ user: AdminUser; field: 'name' | 'plan' } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,7 +93,7 @@ export function UsersView({ users }: { users: AdminUser[] }) {
 
   return (
     <section className="za-panel" aria-labelledby="za-users">
-      <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><p className="za-sub za-mono">{users.length} pengguna</p></div>
+      <div className="za-panel-head"><div><h2 id="za-users">Profil Pengguna</h2><p className="za-sub">Role dan ZEN Points hanya dapat diubah melalui administrasi database.</p></div><AdminSearch path="/admin/users" query={query} label="Cari pengguna" placeholder="Cari nama atau ID..." /><p className="za-sub za-mono">{users.length} pengguna</p></div>
       <div className="za-table-scroll" tabIndex={0} role="region" aria-label="Tabel pengguna">
         <table className="za-table za-users-table">
           <thead><tr><th scope="col">Pengguna</th><th scope="col">Role</th><th scope="col">ZEN Points</th><th scope="col">Paket</th><th scope="col">Aksi</th></tr></thead>
@@ -102,9 +108,10 @@ export function UsersView({ users }: { users: AdminUser[] }) {
                 <button className="za-button za-secondary" type="button" onClick={() => openEditor(user, 'plan')} aria-label={`Ubah paket ${user.display_name ?? user.id}`}>Ubah paket</button>
               </div></td>
             </tr>
-          ))}{!users.length && <tr><td colSpan={5} className="za-empty">Belum ada profil pengguna.</td></tr>}</tbody>
+          ))}{!users.length && <tr><td colSpan={5} className="za-empty">Tidak ada profil pengguna di halaman ini.</td></tr>}</tbody>
         </table>
       </div>
+      {children}
       {editing && <AdminDialog title={editing.field === 'plan' ? 'Ubah Paket Pengguna' : 'Edit Nama Tampilan'} compact busy={busy} onClose={() => openEditor(null)}>
         <form className="za-editor" onSubmit={saveUser}>
           {editing.field === 'plan' ? <>

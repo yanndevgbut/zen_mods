@@ -1,18 +1,34 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { saveAdminApp } from '@/app/admin/actions';
-import { catalogStatuses, mutationFailure, plans } from '@/data/admin';
+import { useEffect, useState, type FormEvent } from 'react';
+import { readAdminDownloadOptions, saveAdminApp, type AdminDownloadOptions } from '@/app/admin/actions';
+import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 import { AdminDialog } from './dialog';
 
+const newDownloadOptions: AdminDownloadOptions = { free_url: null, vip_url: null, use_private_apk: false };
+
 export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose: () => void; onSave: (message: string) => void }) {
+  const appId = app?.id;
+  const [loaded, setLoaded] = useState<{ id: string; result: AdminResult<AdminDownloadOptions> }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const downloadResult = loaded && loaded.id === appId ? loaded.result : undefined;
+  const downloadOptions = appId ? downloadResult?.data : newDownloadOptions;
+
+  useEffect(() => {
+    if (!appId) return;
+    let active = true;
+    readAdminDownloadOptions(appId).then(
+      (result) => { if (active) setLoaded({ id: appId, result }); },
+      () => { if (active) setLoaded({ id: appId, result: { error: 'Gagal memuat opsi unduhan. Tutup formulir dan coba lagi.' } }); },
+    );
+    return () => { active = false; };
+  }, [appId]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !downloadOptions) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
@@ -35,6 +51,18 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         <label className="za-field">Ukuran File (MB)<input name="sizeMb" className="za-input za-mono" type="number" min="0.01" max="99999999.99" step="0.01" required defaultValue={app?.sizeMb} placeholder="85" /></label>
         <label className="za-field">Status Publikasi<select name="status" className="za-input" defaultValue={app?.status ?? 'Draft'}>{catalogStatuses.map((status) => <option key={status}>{status}</option>)}</select></label>
         <label className="za-field za-full">Akses Unduhan<select name="accessPlan" className="za-input" required defaultValue={app?.accessPlan ?? 'Free'}>{plans.map((plan) => <option key={plan}>{plan}</option>)}</select><span className="za-sub">Free: semua akun. VIP: hanya akun VIP.</span></label>
+        {!downloadOptions ? (
+          downloadResult?.error ? <p className="za-form-error za-full" role="alert">{downloadResult.error}</p> : <p className="za-sub za-full" role="status">Memuat opsi unduhan…</p>
+        ) : (
+          <>
+            <label className="za-field">Link Free (SFL)<input name="freeLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.free_url ?? ''} placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari domain SFL yang diizinkan.</span></label>
+            <label className="za-field">Link VIP (MediaFire)<input name="vipLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.vip_url ?? ''} placeholder="https://www.mediafire.com/…" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari MediaFire.</span></label>
+            <label className="za-field za-full">
+              <span><input type="checkbox" name="usePrivateApk" defaultChecked={downloadOptions.use_private_apk} /> Gunakan APK privat sebagai cadangan</span>
+              <span className="za-sub">Dipakai jika link untuk paket akun tidak tersedia. Atur path file lewat menu Atur Path APK.</span>
+            </label>
+          </>
+        )}
         <label className="za-field za-full">Sorotan<input name="highlight" className="za-input" required maxLength={250} defaultValue={app?.highlight} /></label>
         <label className="za-field za-full">Deskripsi<textarea name="description" className="za-input" rows={3} required maxLength={5000} defaultValue={app?.description} /></label>
         <details className="za-extra za-full" open={Boolean(app)}>
@@ -51,7 +79,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         {error && <p className="za-form-error za-full" role="alert">{error}</p>}
         <div className="za-dialog-actions za-full">
           <button className="za-button za-secondary" type="button" onClick={onClose} disabled={busy}>Batal</button>
-          <button className="za-button za-primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Mod'}</button>
+          <button className="za-button za-primary" type="submit" disabled={busy || !downloadOptions}>{busy ? 'Menyimpan…' : 'Simpan Mod'}</button>
         </div>
       </form>
     </AdminDialog>

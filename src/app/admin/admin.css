@@ -64,6 +64,20 @@
 .za-shell .za-search svg { flex: 0 0 auto; }
 .za-shell .za-search input { width: 100%; min-width: 0; min-height: 36px; border: 0; outline: none; background: transparent; color: var(--text-primary); font-size: .8rem; }
 .za-shell .za-search input::placeholder { color: var(--text-secondary); }
+.za-shell .za-search-submit { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); }
+.za-shell .za-search-submit:hover, .za-shell .za-search-submit:focus-visible { background: var(--bg-hover); color: var(--text-primary); }
+.za-shell .za-search-submit:disabled { cursor: wait; opacity: .55; }
+.za-shell .za-link-pending { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent-text); opacity: 0; }
+.za-shell .za-link-pending[data-pending='true'] { opacity: 1; animation: za-pulse 1.1s ease-in-out infinite alternate; }
+.za-shell .za-nav-link .za-link-pending { margin-left: auto; }
+.za-shell .za-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.za-shell .za-skeleton { gap: 0; }
+.za-shell .za-skeleton-heading, .za-shell .za-skeleton-row span { border-radius: var(--radius-pill); background: var(--bg-hover); animation: za-pulse 1.1s ease-in-out infinite alternate; }
+.za-shell .za-skeleton-heading { width: min(160px, 60%); height: 18px; margin: 8px 0 20px; }
+.za-shell .za-skeleton-row { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: 18px; min-height: 54px; border-top: 1px solid var(--border); }
+.za-shell .za-skeleton-row span { width: 70%; height: 12px; }
+@keyframes za-pulse { to { opacity: .45; } }
+.za-shell .za-editor-loading { position: fixed; z-index: 80; inset: auto 16px 24px auto; border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 10px 14px; background: var(--bg-surface); }
 .za-shell .za-mobile-search { display: none; }
 .za-shell .za-content { width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 20px 48px; }
 .za-shell .za-content > :first-child { animation: za-enter .35s var(--za-ease) both; }
@@ -103,9 +117,9 @@
 @keyframes za-meter-rise { from { transform: scaleX(.25); } to { transform: scaleX(1); } }
 .za-shell .za-demo-note { color: var(--text-secondary); font-size: .75rem; }
 .za-shell .za-filters { display: flex; flex-wrap: wrap; gap: 7px; }
-.za-shell .za-filter { min-height: 35px; padding: 0 11px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); background: var(--bg-base); font-size: .76rem; font-weight: 700; transition: background-color .2s, color .2s; }
+.za-shell .za-filter { display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding: 0 11px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); background: var(--bg-base); font-size: .76rem; font-weight: 700; transition: background-color .2s, color .2s; }
 .za-shell .za-filter:hover { background: var(--bg-hover); color: var(--text-primary); }
-.za-shell .za-filter[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.za-shell .za-filter[aria-current='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
 .za-shell .za-table-scroll { max-width: 100%; overflow-x: auto; scrollbar-color: var(--bg-hover) var(--bg-base); }
 .za-shell .za-table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; font-size: .82rem; }
 .za-shell .za-users-table { min-width: 510px; }
@@ -174,6 +188,7 @@
   .za-shell .za-workspace { margin-left: 0; }
   .za-shell .za-menu, .za-shell .za-sidebar-close { display: inline-grid; width: 44px; height: 44px; }
   .za-shell .za-overlay { position: fixed; z-index: 55; inset: 0; display: block; background: rgb(8 10 14 / 72%); }
+  .za-shell:has(.za-nav-link .za-link-pending[data-pending='true']) .za-topbar::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent-text); animation: za-pulse 1.1s ease-in-out infinite alternate; }
   .za-shell .za-content, .za-shell .za-topbar { padding-inline: 16px; }
 }
 @media (max-width: 639px) {

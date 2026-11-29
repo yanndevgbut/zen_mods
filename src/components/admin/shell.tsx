@@ -1,12 +1,17 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import Link, { useLinkStatus } from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Menu, MessageSquare, Plus, Search, Settings, Users, X } from 'lucide-react';
+import { catalogStatuses } from '@/data/admin';
 import type { AppItem } from '@/types/app';
-import { CatalogEditor } from './catalog-editor';
+
+const CatalogEditor = dynamic(() => import('./catalog-editor').then((module) => module.CatalogEditor), {
+  loading: () => <p className="za-editor-loading" role="status">Memuat editor…</p>,
+});
 
 const links = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
@@ -19,9 +24,55 @@ const links = [
 const ActionsContext = createContext<{
   edit: (app?: AppItem) => void;
   notify: (message: string) => void;
-  search: string;
-  setSearch: (search: string) => void;
 } | null>(null);
+
+export function AdminLinkPending() {
+  const { pending } = useLinkStatus();
+  return <span className="za-link-pending" data-pending={pending} role="status">{pending && <span className="za-sr">Memuat halaman admin…</span>}</span>;
+}
+
+export function AdminSearch({ path, query, filters, label, placeholder, className = '' }: {
+  path: string;
+  query: string;
+  filters?: Record<string, string>;
+  label: string;
+  placeholder: string;
+  className?: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    const params = new URLSearchParams(filters);
+    if (value) params.set('q', value);
+    const suffix = params.toString();
+    startTransition(() => router.push(suffix ? `${path}?${suffix}` : path));
+  }
+
+  return (
+    <form className={`za-search ${className}`} action={path} onSubmit={submit} role="search" aria-label={label}>
+      {Object.entries(filters ?? {}).map(([key, value]) => <input type="hidden" name={key} value={value} key={key} />)}
+      <input key={query} type="search" name="q" defaultValue={query} maxLength={120} aria-label={label} placeholder={placeholder} />
+      <button type="submit" className="za-search-submit" aria-label={label} disabled={pending}><Search size={16} aria-hidden="true" /></button>
+      <span className="za-link-pending" data-pending={pending} role="status">{pending && <span className="za-sr">Mencari…</span>}</span>
+    </form>
+  );
+}
+
+export function AdminPagination({ href, page, hasNext }: { href: string; page: number; hasNext: boolean }) {
+  const separator = href.includes('?') ? '&' : '?';
+  function pageHref(number: number) { return number === 1 ? href : `${href}${separator}page=${number}`; }
+  if (page === 1 && !hasNext) return null;
+  return (
+    <nav className="za-pagination" aria-label="Paginasi">
+      {page > 1 && <Link href={pageHref(page - 1)} prefetch={false} className="za-button za-secondary">Sebelumnya <AdminLinkPending /></Link>}
+      <span className="za-sub za-mono" aria-current="page">Halaman {page}</span>
+      {hasNext && <Link href={pageHref(page + 1)} prefetch={false} className="za-button za-secondary">Berikutnya <AdminLinkPending /></Link>}
+    </nav>
+  );
+}
 
 export function useAdminActions() {
   const actions = useContext(ActionsContext);
@@ -31,9 +82,8 @@ export function useAdminActions() {
 
 export function AdminShell({ children, name }: { children: ReactNode; name: string }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const params = useSearchParams();
   const [menu, setMenu] = useState(false);
-  const [search, setSearch] = useState('');
   const [editor, setEditor] = useState<{ app?: AppItem } | null>(null);
   const [notice, setNotice] = useState('');
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,6 +91,9 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
   const closeButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const section = links.find((item) => item.href === pathname) ?? links[0];
+  const inCatalog = pathname === '/admin/catalog';
+  const catalogStatus = inCatalog ? catalogStatuses.find((status) => status === params.get('status')) : undefined;
+  const catalogQuery = inCatalog ? (params.get('q') ?? '').replace(/\0/g, '').trim().slice(0, 120) : '';
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
 
   const notify = useCallback((message: string) => {
@@ -84,18 +137,13 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
     requestAnimationFrame(() => menuButton.current?.focus());
   }
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pathname !== '/admin/catalog') router.push('/admin/catalog');
-  }
-
   return (
-    <ActionsContext.Provider value={{ edit, notify, search, setSearch }}>
+    <ActionsContext.Provider value={{ edit, notify }}>
       <div className="za-shell" lang="id">
         {menu && <div className="za-overlay" onClick={closeMenu} aria-hidden="true" />}
         <aside ref={sidebar} className={`za-sidebar${menu ? ' za-sidebar-open' : ''}`} id="za-sidebar">
           <div className="za-brand-row">
-            <Link className="za-brand" href="/admin" onClick={() => setMenu(false)}>
+            <Link className="za-brand" href="/admin" prefetch={false} onNavigate={() => setMenu(false)}>
               <span className="za-mark"><Layers size={17} aria-hidden="true" /></span>
               <span>ZEN MODS</span><span className="za-tag">ADMIN</span>
             </Link>
@@ -106,8 +154,8 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
               <div key={href}>
                 {index === 0 && <p className="za-nav-label">Utama</p>}
                 {index === 3 && <p className="za-nav-label">Sistem</p>}
-                <Link href={href} className="za-nav-link" aria-current={section.href === href ? 'page' : undefined} onClick={() => setMenu(false)}>
-                  <Icon size={18} aria-hidden="true" /><span>{label}</span>
+                <Link href={href} prefetch={false} className="za-nav-link" aria-current={section.href === href ? 'page' : undefined} onNavigate={() => setMenu(false)}>
+                  <Icon size={18} aria-hidden="true" /><span>{label}</span><AdminLinkPending />
                 </Link>
               </div>
             ))}
@@ -127,10 +175,7 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
               <h1>{section.label}</h1>
             </div>
             <div className="za-topbar-side">
-              <form onSubmit={submitSearch} role="search" className="za-search za-global-search">
-                <Search size={16} aria-hidden="true" />
-                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Cari katalog" placeholder="Cari mod atau versi..." />
-              </form>
+              <AdminSearch path="/admin/catalog" query={catalogQuery} filters={catalogStatus ? { status: catalogStatus } : undefined} label="Cari katalog" placeholder="Cari mod atau versi..." className="za-global-search" />
               <button className="za-button za-primary" onClick={() => edit()}><Plus size={17} aria-hidden="true" />Tambah Mod</button>
             </div>
           </header>

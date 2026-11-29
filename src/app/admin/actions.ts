@@ -1,13 +1,14 @@
 'use server';
 
-import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isApkObjectPath, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
+import { normalizeDownloadLink } from '@/lib/download-links';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
 import { getAdminAccess } from './access';
 
 type AppInsert = Database['public']['Tables']['apps']['Insert'];
+export type AdminDownloadOptions = Pick<Database['public']['Tables']['app_download_links']['Row'], 'free_url' | 'vip_url' | 'use_private_apk'>;
 const inaccessible = { ok: false, error: 'Akses Super Admin tidak dapat diverifikasi.' } as const;
 const unchanged = { ok: false, error: 'Tidak ada perubahan tersimpan. Data mungkin sudah berubah; muat ulang halaman.' } as const;
 const validId = (id: unknown) => typeof id === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
@@ -53,18 +54,33 @@ export async function saveAdminApp(id: string | null, fields: FormData): Promise
   if (id !== null && !validId(id)) return unchanged;
   const app = parseApp(fields);
   if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' };
-  if (id !== null) {
-    const { data, error } = await access.supabase.from('apps').update(app).eq('id', id).select('id').maybeSingle();
-    if (error) return { ok: false, error: mutationFailure };
-    return data ? saved(true) : unchanged;
-  }
+  let freeLink: string | null;
+  let vipLink: string | null;
+  try { freeLink = normalizeDownloadLink(String(fields.get('freeLink') ?? ''), 'Free'); }
+  catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' }; }
+  try { vipLink = normalizeDownloadLink(String(fields.get('vipLink') ?? ''), 'VIP'); }
+  catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' }; }
 
-  const base = app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
-  let response = await access.supabase.from('apps').insert({ ...app, slug: base }).select('id').single();
-  if (response.error?.code === '23505') {
-    response = await access.supabase.from('apps').insert({ ...app, slug: `${base}-${randomUUID().slice(0, 8)}` }).select('id').single();
+  const appFields = id === null ? {
+    ...app,
+    slug: app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod',
+  } : app;
+  const args = { target_app_id: id, app_fields: appFields, free_link: freeLink, vip_link: vipLink, use_private_apk: fields.has('usePrivateApk') };
+  let { data, error } = await access.supabase.rpc('save_catalog_app', args);
+  if (id === null && error?.code === '23505' && 'slug' in appFields) {
+    ({ data, error } = await access.supabase.rpc('save_catalog_app', { ...args, app_fields: { ...appFields, slug: `${appFields.slug}-${crypto.randomUUID().slice(0, 8)}` } }));
   }
-  return response.error || !response.data ? { ok: false, error: mutationFailure } : saved(true);
+  if (error || (id === null && !data)) return { ok: false, error: mutationFailure };
+  return data ? saved(true) : unchanged;
+}
+
+export async function readAdminDownloadOptions(id: string): Promise<AdminResult<AdminDownloadOptions>> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return { error: inaccessible.error };
+  if (!validId(id)) return { error: unchanged.error };
+  const { data, error } = await access.supabase.from('app_download_links').select('free_url, vip_url, use_private_apk').eq('app_id', id).maybeSingle();
+  if (error) return { error: 'Gagal memuat opsi unduhan. Tutup formulir dan coba lagi.' };
+  return { data: data ?? { free_url: null, vip_url: null, use_private_apk: true } };
 }
 
 export async function readAdminApkPath(id: string): Promise<AdminResult<string | null>> {

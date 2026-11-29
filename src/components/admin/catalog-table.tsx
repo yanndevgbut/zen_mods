@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { FileDown, Gamepad2, Package, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { FileDown, Gamepad2, Package, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { cycleAdminApp, deleteAdminApp } from '@/app/admin/actions';
 import { catalogStatuses, mutationFailure } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 import { ApkEditor } from './apk-editor';
 import { AdminDialog } from './dialog';
-import { useAdminActions } from './shell';
+import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
 
 export function StatusBadge({ label, tone }: { label: string; tone: 'live' | 'review' | 'draft' | 'danger' }) {
   return <span className={`za-status za-status-${tone}`}><span aria-hidden="true" />{label}</span>;
@@ -99,22 +100,28 @@ export function CatalogTable({ items, compact = false }: { items: AppItem[]; com
   );
 }
 
-export function CatalogView({ apps }: { apps: AppItem[] }) {
-  const { search, setSearch } = useAdminActions();
-  const [status, setStatus] = useState<AppItem['status'] | 'all'>('all');
-  const query = search.trim().toLowerCase();
-  const filtered = apps.filter((app) => (status === 'all' || app.status === status) && (!query || [app.name, app.developer, app.version, app.category].some((value) => value.toLowerCase().includes(query))));
-
+export function CatalogView({ apps, query, status, filterLinks, children }: {
+  apps: AppItem[];
+  query: string;
+  status: AppItem['status'] | 'all';
+  filterLinks: Record<AppItem['status'] | 'all', string>;
+  children: React.ReactNode;
+}) {
   return (
     <section className="za-panel" aria-label="Katalog Mod">
-      <div className="za-search za-mobile-search" role="search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Cari katalog" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari mod atau versi..." /></div>
+      <AdminSearch path="/admin/catalog" query={query} filters={status === 'all' ? undefined : { status }} label="Cari katalog" placeholder="Cari mod atau versi..." className="za-mobile-search" />
       <div className="za-panel-head">
-        <div className="za-filters" role="group" aria-label="Filter status publikasi">
-          {(['all', ...catalogStatuses] as const).map((option) => <button className="za-filter" type="button" aria-pressed={status === option} key={option} onClick={() => setStatus(option)}>{option === 'all' ? 'Semua' : option}</button>)}
-        </div>
-        <p className="za-sub za-mono" aria-live="polite">Menampilkan {filtered.length} build</p>
+        <nav className="za-filters" aria-label="Filter status publikasi">
+          {(['all', ...catalogStatuses] as const).map((option) => (
+            <Link className="za-filter" href={filterLinks[option]} prefetch={false} aria-current={status === option ? 'true' : undefined} key={option}>
+              {option === 'all' ? 'Semua' : option}<AdminLinkPending />
+            </Link>
+          ))}
+        </nav>
+        <p className="za-sub za-mono" aria-live="polite">Menampilkan {apps.length} build</p>
       </div>
-      <CatalogTable items={filtered} />
+      <CatalogTable items={apps} />
+      {children}
     </section>
   );
 }
