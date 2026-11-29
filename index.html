@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ModVault — App & Mod Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (Dark-First, Solid Colors Only, Zero Gradients)
+       Siap dipindah ke globals.css / tailwind.config.ts di Next.js
+    ========================================================================== */
+    :root {
+      --bg-base: #0E1014;
+      --bg-surface: #161920;
+      --bg-elevated: #1F232C;
+      --bg-hover: #272C37;
+      --border: #252A34;
+
+      --text-primary: #F3F5F8;
+      --text-secondary: #9AA2B1;
+      --text-muted: #6C7484;
+
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-soft: #17253D;
+      --accent-text: #93C5FD;
+
+      --star: #FBBF24;
+      --success: #10B981;
+      --danger: #EF4444;
+      --cyan: #38BDF8;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --radius-pill: 999px;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --header-h: 60px;
+      --bottom-nav-h: 66px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: calc(var(--bottom-nav-h) + 28px);
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      outline: none;
+    }
+
+    button { cursor: pointer; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ==========================================================================
+       2. MINIMALIST TOP HEADER
+    ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background-color: var(--bg-base);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background-color: var(--accent);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s var(--ease-spring);
+    }
+
+    .brand:hover .brand-icon { transform: scale(1.06); }
+
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .d-nav-btn {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .d-nav-btn:hover { color: var(--text-primary); background-color: var(--bg-surface); }
+    .d-nav-btn.active { color: var(--accent-text); background-color: var(--accent-soft); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .desktop-search {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 0 14px;
+      height: 38px;
+      width: 260px;
+      transition: border-color 0.2s ease;
+    }
+
+    .desktop-search:focus-within { border-color: var(--accent); }
+    .desktop-search input { width: 100%; font-size: 0.85rem; }
+
+    .icon-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-pill);
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover { background-color: var(--bg-surface); color: var(--text-primary); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .notif-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: var(--radius-pill);
+      background-color: var(--danger);
+      color: #FFFFFF;
+      font-size: 0.62rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      display: grid;
+      place-items: center;
+      color: var(--accent-text);
+      font-size: 0.76rem;
+      font-weight: 800;
+      transition: transform 0.2s var(--ease-spring), background-color 0.2s ease;
+    }
+
+    .avatar-btn:hover { background-color: var(--accent); color: #FFFFFF; }
+    .avatar-btn:active { transform: scale(0.92); }
+
+    /* ==========================================================================
+       3. CATEGORY PILLS
+    ========================================================================== */
+    .pills-wrap { padding: 14px 0 8px; }
+
+    .pills-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      scroll-snap-align: start;
+      transition: all 0.2s var(--ease-spring);
+    }
+
+    .pill:hover { background-color: var(--bg-elevated); color: var(--text-primary); }
+    .pill.active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* ==========================================================================
+       4. MAIN CATALOG SECTIONS
+    ========================================================================== */
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      padding-top: 8px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sec-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .carousel-nav { display: flex; align-items: center; gap: 6px; }
+
+    .c-arrow {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .c-arrow:hover { background-color: var(--bg-elevated); color: var(--text-primary); }
+    .c-arrow:active { transform: scale(0.9); }
+
+    /* Hero Carousel */
+    .hero-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 4px;
+    }
+
+    .hero-card {
+      flex: 0 0 88%;
+      scroll-snap-align: start;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-spring), border-color 0.2s ease;
+    }
+
+    .hero-card:hover { transform: translateY(-3px); border-color: #363D4B; }
+
+    .hero-banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .hero-banner-text {
+      position: relative;
+      z-index: 2;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      max-width: 85%;
+      line-height: 1.25;
+    }
+
+    .hero-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background-color: var(--bg-surface);
+    }
+
+    .hero-app-meta { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .app-icon-sm {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .hero-app-info { min-width: 0; }
+    .hero-app-name { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-app-sub { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+
+    .btn-dl {
+      height: 34px;
+      min-width: 84px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-dl:hover { background-color: var(--accent-hover); }
+    .btn-dl:active { transform: scale(0.95); }
+    .btn-dl.installed { background-color: var(--bg-elevated); color: var(--accent-text); border: 1px solid var(--border); }
+
+    /* 3-Row Stacked Columns */
+    .stacked-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .stacked-col { flex: 0 0 84%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px; }
+
+    .list-app-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 6px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s var(--ease-spring);
+    }
+
+    .list-app-row:hover { background-color: var(--bg-surface); transform: translateX(3px); }
+    .app-icon-md { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; }
+    .list-app-info { min-width: 0; flex: 1; }
+    .list-app-name { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-app-cat { font-size: 0.77rem; color: var(--text-secondary); margin: 2px 0 3px; }
+    .list-app-stats { font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .star-inline { display: inline-flex; align-items: center; gap: 3px; color: var(--text-secondary); }
+    .star-inline svg { color: var(--star); }
+
+    /* Editor's Choice */
+    .editor-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .editor-card { flex: 0 0 68%; scroll-snap-align: start; cursor: pointer; transition: transform 0.25s var(--ease-spring); }
+    .editor-card:hover { transform: translateY(-3px); }
+    .editor-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden; position: relative; margin-bottom: 10px; }
+    .editor-meta { display: flex; align-items: center; gap: 10px; }
+    .editor-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+    .editor-name { font-size: 0.88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .editor-sub { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+
+    /* Compact Icon Strip */
+    .icon-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+    .compact-card { flex: 0 0 88px; scroll-snap-align: start; cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: transform 0.2s var(--ease-spring); }
+    .compact-card:hover { transform: translateY(-3px); }
+    .compact-icon { width: 88px; height: 88px; border-radius: 20px; display: grid; place-items: center; border: 1px solid var(--border); }
+    .compact-name { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .compact-rating { font-size: 0.72rem; color: var(--text-secondary); display: flex; align-items: center; gap: 3px; }
+
+    /* ==========================================================================
+       5. PROFILE OVERLAY / MODAL (Referensi Play Store & ModVault)
+    ========================================================================== */
+    .profile-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background-color: rgba(8, 10, 14, 0.78);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .profile-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .profile-panel {
+      width: 100%;
+      height: 100%;
+      max-width: 460px;
+      background-color: var(--bg-base);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 16px 28px;
+      gap: 12px;
+      transform: translateY(28px);
+      transition: transform 0.35s var(--ease-spring);
+    }
+
+    .profile-backdrop.open .profile-panel {
+      transform: translateY(0);
+    }
+
+    .profile-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 2px;
+    }
+
+    /* Account Card */
+    .profile-account-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .profile-account-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .profile-avatar-lg {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background-color: var(--accent-soft);
+      border: 2px solid var(--accent);
+      color: var(--accent-text);
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .avatar-edit-badge {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: var(--bg-elevated);
+      border: 2px solid var(--bg-surface);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .profile-user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .profile-user-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .profile-user-email {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chevron-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s var(--ease-spring), background-color 0.2s ease;
+    }
+
+    .chevron-btn.rotated { transform: rotate(180deg); }
+
+    .account-switcher {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .account-switcher.open { display: flex; }
+
+    .alt-account {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      transition: background-color 0.2s ease;
+    }
+
+    .alt-account:hover { background-color: var(--bg-elevated); }
+
+    /* Standalone Pill Action Cards */
+    .profile-pill-btn {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .profile-pill-btn:hover { background-color: var(--bg-elevated); }
+    .profile-pill-btn:active { transform: scale(0.985); }
+
+    /* Grouped Menu Lists */
+    .profile-menu-group {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .profile-menu-item {
+      width: 100%;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.2s ease;
+    }
+
+    .profile-menu-item:last-child { border-bottom: none; }
+    .profile-menu-item:hover { background-color: var(--bg-elevated); }
+
+    .menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .menu-item-left svg {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .menu-count {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .profile-footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding-top: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .profile-footer-links button:hover { color: var(--text-secondary); }
+
+    /* ==========================================================================
+       6. SEARCH OVERLAY, APP SHEET, BOTTOM NAV & TOAST
+    ========================================================================== */
+    .search-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background-color: var(--bg-base);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transform: translateY(100%);
+      transition: transform 0.3s var(--ease-spring);
+    }
+
+    .search-overlay.open { transform: translateY(0); }
+
+    .search-bar-full {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 0 14px;
+      height: 46px;
+    }
+
+    .search-bar-full input { flex: 1; font-size: 0.95rem; }
+    .search-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.35s var(--ease-spring);
+    }
+
+    .modal-backdrop.open .modal-sheet { transform: translateY(0); }
+    .sheet-handle { width: 40px; height: 4px; border-radius: 2px; background-color: var(--border); margin: 12px auto 4px; }
+    .sheet-body { padding: 16px 20px 28px; display: flex; flex-direction: column; gap: 20px; }
+    .sheet-header { display: flex; align-items: center; gap: 16px; }
+    .sheet-icon { width: 68px; height: 68px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0; }
+    .sheet-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; }
+    .sheet-stats strong { display: block; font-size: 0.95rem; font-weight: 700; }
+    .sheet-stats span { font-size: 0.72rem; color: var(--text-secondary); }
+    .mod-list { display: flex; flex-direction: column; gap: 8px; }
+    .mod-item { display: flex; align-items: center; gap: 10px; font-size: 0.84rem; background-color: var(--bg-elevated); padding: 10px 12px; border-radius: var(--radius-sm); }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--bottom-nav-h);
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px;
+    }
+
+    .b-nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); }
+    .b-nav-pill { padding: 4px 16px; border-radius: var(--radius-pill); display: grid; place-items: center; transition: background-color 0.25s ease; }
+    .b-nav-item.active { color: var(--accent-text); }
+    .b-nav-item.active .b-nav-pill { background-color: var(--accent-soft); }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      z-index: 150;
+      background-color: var(--text-primary);
+      color: var(--bg-base);
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s var(--ease-spring);
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ==========================================================================
+       7. RESPONSIVE BREAKPOINTS (Tablet & Laptop)
+    ========================================================================== */
+    @media (min-width: 768px) {
+      .hero-card { flex: 0 0 46%; }
+      .stacked-col { flex: 0 0 44%; }
+      .editor-card { flex: 0 0 38%; }
+      .modal-backdrop, .profile-backdrop { align-items: center; padding: 20px; }
+      .modal-sheet { border-radius: var(--radius-lg); transform: translateY(20px) scale(0.97); }
+      .modal-backdrop.open .modal-sheet { transform: translateY(0) scale(1); }
+      .profile-panel {
+        height: auto;
+        max-height: 90vh;
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        transform: translateY(16px) scale(0.97);
+      }
+      .profile-backdrop.open .profile-panel { transform: translateY(0) scale(1); }
+    }
+
+    @media (min-width: 1024px) {
+      body { padding-bottom: 48px; }
+      .bottom-nav, #mobileSearchTrigger { display: none; }
+      .desktop-nav { display: flex; }
+      .desktop-search { display: flex; }
+      .hero-card { flex: 0 0 38%; }
+      .stacked-col { flex: 0 0 31%; }
+      .editor-card { flex: 0 0 28%; }
+      .compact-card { flex: 0 0 104px; }
+      .compact-icon { width: 104px; height: 104px; }
+      .toast { bottom: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MINIMALIST HEADER -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" onclick="setTab('all')">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </div>
+        <span>ModVault</span>
+      </div>
+
+      <nav class="desktop-nav">
+        <button class="d-nav-btn active" data-tab="all">Beranda</button>
+        <button class="d-nav-btn" data-tab="apps">Aplikasi</button>
+        <button class="d-nav-btn" data-tab="games">Game</button>
+        <button class="d-nav-btn" data-tab="downloads">Unduhan</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="desktop-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="desktopSearchInput" placeholder="Cari aplikasi atau game..." />
+        </div>
+
+        <button class="icon-btn" id="mobileSearchTrigger" aria-label="Cari">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" aria-label="Notifikasi" onclick="showToast('9 notifikasi & pembaruan patch baru')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="notif-badge">9</span>
+        </button>
+
+        <button class="avatar-btn" id="profileTrigger" aria-label="Buka Profil">YW</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CATEGORY PILLS -->
+  <div class="container pills-wrap">
+    <div class="pills-row no-scrollbar" id="categoryPills">
+      <button class="pill active" data-cat="Semua">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Paling populer</span>
+      </button>
+      <button class="pill" data-cat="Editing">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9 12 2"/></svg>
+        <span>Editing Pro</span>
+      </button>
+      <button class="pill" data-cat="Game">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="6"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/></svg>
+        <span>Game Mod</span>
+      </button>
+      <button class="pill" data-cat="Tools">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Tools</span>
+      </button>
+      <button class="pill" data-cat="Streaming">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Streaming</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CATALOG -->
+  <main class="container">
+    <section>
+      <div class="hero-track no-scrollbar" id="heroTrack"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 class="sec-title">Disarankan untuk Anda</h2>
+        <div class="carousel-nav">
+          <button class="c-arrow" onclick="scrollTrack('stackedTrack', -320)" aria-label="Geser kiri">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="c-arrow" onclick="scrollTrack('stackedTrack', 320)" aria-label="Geser kanan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="stacked-track no-scrollbar" id="stackedTrack"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 class="sec-title">Pilihan Editor</h2>
+        <div class="carousel-nav">
+          <button class="c-arrow" onclick="scrollTrack('editorTrack', -300)" aria-label="Geser kiri">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="c-arrow" onclick="scrollTrack('editorTrack', 300)" aria-label="Geser kanan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="editor-track no-scrollbar" id="editorTrack"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2 class="sec-title">Game & Aplikasi Populer</h2>
+        <div class="carousel-nav">
+          <button class="c-arrow" onclick="scrollTrack('iconTrack', -260)" aria-label="Geser kiri">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="c-arrow" onclick="scrollTrack('iconTrack', 260)" aria-label="Geser kanan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="icon-track no-scrollbar" id="iconTrack"></div>
+    </section>
+  </main>
+
+  <!-- PROFILE OVERLAY / MODAL (Referensi Play Store & ModVault) -->
+  <div class="profile-backdrop" id="profileModal">
+    <div class="profile-panel no-scrollbar">
+      <div class="profile-top-bar">
+        <button class="icon-btn" id="closeProfileBtn" aria-label="Tutup Profil">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Account Card -->
+      <div class="profile-account-card">
+        <div class="profile-account-row">
+          <div class="profile-avatar-lg">
+            <span>YW</span>
+            <button class="avatar-edit-badge" aria-label="Ubah foto" onclick="showToast('Ubah avatar profil')">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="profile-user-info">
+            <div class="profile-user-name">Yann waras</div>
+            <div class="profile-user-email">yann@example.com</div>
+          </div>
+          <button class="chevron-btn" id="accountSwitcherBtn" aria-label="Ganti akun">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div class="account-switcher" id="accountSwitcher">
+          <button class="alt-account" onclick="showToast('Beralih ke akun Guest Vault')">
+            <div class="avatar-btn" style="width:32px; height:32px; font-size:0.7rem;">GV</div>
+            <div style="text-align:left;">
+              <div style="font-size:0.84rem; font-weight:600;">Guest Vault</div>
+              <div style="font-size:0.72rem; color:var(--text-secondary);">Mode lokal tanpa sinkronisasi</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Standalone Action Pills -->
+      <button class="profile-pill-btn" onclick="showToast('Membuka pengelolaan akun ModVault')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M4 19V5h3.5l4.5 7 4.5-7H20v14h-3.2V10.5L12 17.5l-4.8-7V19H4z" fill="var(--accent-text)"/>
+        </svg>
+        <span>Kelola Akun ModVault Anda</span>
+      </button>
+
+      <button class="profile-pill-btn" onclick="showToast('ModVault Premium: Unduhan Mirror 10x lebih cepat')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--cyan)">
+          <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/>
+        </svg>
+        <span>Dapatkan ModVault Premium</span>
+      </button>
+
+      <!-- Grouped Menu 1 -->
+      <div class="profile-menu-group">
+        <button class="profile-menu-item" onclick="closeProfile(); setTab('downloads'); showToast('Menampilkan aplikasi & game mod Anda')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Aplikasi & game mod saya</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('9 notifikasi & pembaruan patch tersedia')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Notifikasi & penawaran</span>
+          </span>
+          <span class="menu-count">9</span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('Membuka Riwayat Unduhan & Patch')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Riwayat Unduhan & Patch</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('Membuka Daftar Keinginan (Wishlist)')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Daftar Keinginan (Wishlist)</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('Vault Secure: Semua build terverifikasi SHA-256')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+            <span>Vault Secure</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('ModVault Points Anda: 1,240 pts')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 22 9 12 22 2 9 12 2"></polygon>
+              <line x1="2" y1="9" x2="22" y2="9"></line>
+            </svg>
+            <span>ModVault Points</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('Membuka Personalisasi & Akses')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="7" width="20" height="10" rx="5"></rect>
+              <circle cx="17" cy="12" r="3" fill="currentColor"></circle>
+            </svg>
+            <span>Personalisasi & Akses</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Grouped Menu 2 -->
+      <div class="profile-menu-group">
+        <button class="profile-menu-item" onclick="showToast('Membuka Setelan ModVault')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Setelan (Settings)</span>
+          </span>
+        </button>
+
+        <button class="profile-menu-item" onclick="showToast('Membuka pusat Bantuan & Masukan')">
+          <span class="menu-item-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Bantuan & masukan (Help & feedback)</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="profile-footer-links">
+        <button onclick="showToast('Kebijakan Privasi ModVault')">Kebijakan Privasi</button>
+        <span>•</span>
+        <button onclick="showToast('Persyaratan Layanan ModVault')">Persyaratan Layanan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE SEARCH OVERLAY -->
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-bar-full">
+      <button class="icon-btn" id="closeSearchBtn" style="width:32px; height:32px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <input type="text" id="mobileSearchInput" placeholder="Cari mod, game, atau tools..." autocomplete="off" />
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <!-- APP DETAIL BOTTOM SHEET / MODAL -->
+  <div class="modal-backdrop" id="appModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="b-nav-item active" data-tab="all">
+      <span class="b-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </span>
+      <span>Beranda</span>
+    </button>
+    <button class="b-nav-item" data-tab="apps">
+      <span class="b-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+      </span>
+      <span>Aplikasi</span>
+    </button>
+    <button class="b-nav-item" data-tab="games">
+      <span class="b-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+          <line x1="6" y1="12" x2="10" y2="12"></line>
+          <line x1="8" y1="10" x2="8" y2="14"></line>
+          <circle cx="16" cy="11" r="1" fill="currentColor"></circle>
+          <circle cx="18" cy="13" r="1" fill="currentColor"></circle>
+        </svg>
+      </span>
+      <span>Game</span>
+    </button>
+    <button class="b-nav-item" onclick="openSearch()">
+      <span class="b-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <span>Telusuri</span>
+    </button>
+  </nav>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APPS = [
+      {
+        id: 'hypemotion', name: 'HypeMotion Pro', dev: 'SairiPedia Labs', type: 'apps', category: 'Editing',
+        tagline: 'Keyframe mulus 60fps tanpa watermark', rating: '4.8', size: '48 MB', version: 'v5.4.2-mod',
+        bannerBg: '#0F2E24', iconBg: '#10B981', iconFg: '#FFFFFF',
+        mods: ['Pro Unlocked', 'Export 4K 60fps', 'Tanpa Iklan & Watermark'],
+        desc: 'Aplikasi motion graphics dan animasi layer presisi tinggi dengan dukungan kurva grafis penuh.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#0F2E24"/><circle cx="320" cy="70" r="90" fill="#144535"/><rect x="230" y="120" width="140" height="16" rx="8" fill="#10B981"/><rect x="260" y="148" width="90" height="12" rx="6" fill="#1F5E49"/></svg>`
+      },
+      {
+        id: 'wink-ai', name: 'Wink Video AI', dev: 'Meitu Studio', type: 'apps', category: 'Editing',
+        tagline: 'Restorasi video HD berbasis AI secara instan', rating: '4.6', size: '92 MB', version: 'v2.9.0-vip',
+        bannerBg: '#1D2230', iconBg: '#111318', iconFg: '#FFFFFF',
+        mods: ['VIP Filter Terbuka', 'AI Upscaler 4K', 'Tanpa Batas Export'],
+        desc: 'Tingkatkan ketajaman video buram menjadi jernih dengan pemrosesan frame AI cepat.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="4" width="20" height="16" rx="4"/><circle cx="12" cy="12" r="3"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#1D2230"/><rect x="250" y="28" width="120" height="120" rx="24" fill="#2A3247"/><circle cx="310" cy="88" r="32" fill="#3B82F6"/></svg>`
+      },
+      {
+        id: 'apex-drift', name: 'Apex Drift Horizon', dev: 'Torque Games', type: 'games', category: 'Game',
+        tagline: 'Balap drift 120FPS dengan seluruh mobil terbuka', rating: '4.9', size: '410 MB', version: 'v3.4.0-obb',
+        bannerBg: '#2B1D14', iconBg: '#D97706', iconFg: '#FFFFFF',
+        mods: ['65 Mobil Terbuka', 'Unlock 120 FPS', 'Mode Offline Penuh'],
+        desc: 'Simulasi balap jalanan dengan fisika ban realistis dan dukungan gamepad penuh.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#2B1D14"/><polygon points="260,225 400,40 400,225" fill="#452B1A"/><circle cx="325" cy="95" r="44" stroke="#D97706" stroke-width="10"/></svg>`
+      },
+      {
+        id: 'gg-mouse', name: 'GG Mouse Pro 3', dev: 'KeyMap Studio', type: 'apps', category: 'Tools',
+        tagline: 'Keymapper mouse & keyboard latensi rendah', rating: '4.5', size: '18 MB', version: 'v3.1.4-pro',
+        bannerBg: '#17253D', iconBg: '#2563EB', iconFg: '#FFFFFF',
+        mods: ['Aktivasi Tanpa PC', 'Macro Profil Tak Terbatas', 'Bebas Iklan'],
+        desc: 'Hubungkan mouse dan keyboard eksternal ke game Android dengan respons presisi.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#17253D"/><rect x="260" y="45" width="100" height="135" rx="50" stroke="#3B82F6" stroke-width="8"/></svg>`
+      },
+      {
+        id: 'pulse-music', name: 'PulseWave Audio', dev: 'Sonora Inc', type: 'apps', category: 'Streaming',
+        tagline: 'Audio Lossless 24-bit bebas iklan', rating: '4.8', size: '42 MB', version: 'v8.9.4-mod',
+        bannerBg: '#122923', iconBg: '#059669', iconFg: '#FFFFFF',
+        mods: ['FLAC 24-bit Aktif', 'Skip Tanpa Batas', 'Mode Offline'],
+        desc: 'Streaming musik kualitas studio dengan equalizer 10-band dan lirik real-time.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#122923"/><rect x="260" y="90" width="18" height="60" rx="9" fill="#059669"/><rect x="290" y="55" width="18" height="95" rx="9" fill="#10B981"/><rect x="320" y="75" width="18" height="75" rx="9" fill="#059669"/></svg>`
+      },
+      {
+        id: 'hypeframe', name: 'HypeFrame LUT', dev: 'OpticForge', type: 'apps', category: 'Editing',
+        tagline: 'Color grading sinematik & preset .cube', rating: '4.7', size: '26 MB', version: 'v4.1.0-pro',
+        bannerBg: '#2C2312', iconBg: '#CA8A04', iconFg: '#FFFFFF',
+        mods: ['Semua Preset Terbuka', 'Import LUT Kustom', 'Export RAW'],
+        desc: 'Alat color grading ringkas untuk foto dan video dengan kontrol kurva RGB.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="9 8 5 12 9 16"/><polyline points="15 8 19 12 15 16"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#2C2312"/><rect x="245" y="45" width="120" height="120" rx="20" stroke="#CA8A04" stroke-width="8"/></svg>`
+      },
+      {
+        id: 'chronos-rpg', name: 'Chronos Tactics', dev: 'IronGrid Studio', type: 'games', category: 'Game',
+        tagline: 'RPG taktik grid dengan seluruh DLC aktif', rating: '4.7', size: '285 MB', version: 'v2.7.5-mod',
+        bannerBg: '#2D151D', iconBg: '#E11D48', iconFg: '#FFFFFF',
+        mods: ['Full Chapter DLC', 'Speed Battle 4x', 'Menu Mod Ringan'],
+        desc: 'Strategi RPG berbasis giliran dengan kampanye panjang dan animasi 60fps.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9 12 2"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#2D151D"/><polygon points="310,40 365,165 255,165" fill="#E11D48"/></svg>`
+      },
+      {
+        id: 'packetshield', name: 'PacketShield DNS', dev: 'ZeroTrace Dev', type: 'apps', category: 'Tools',
+        tagline: 'Firewall lokal tanpa root & hemat baterai', rating: '4.9', size: '14 MB', version: 'v6.1.0-clean',
+        bannerBg: '#13272A', iconBg: '#0D9488', iconFg: '#FFFFFF',
+        mods: ['Tanpa Akses Root', 'Blokir Tracker Sistem', 'Log Real-Time'],
+        desc: 'Kontrol penuh akses internet tiap aplikasi secara lokal tanpa memperlambat koneksi.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#13272A"/><circle cx="315" cy="112" r="56" stroke="#0D9488" stroke-width="8"/></svg>`
+      },
+      {
+        id: 'redcloud', name: 'CloudPhone OS', dev: 'RedFinger Labs', type: 'apps', category: 'Tools',
+        tagline: 'Android cloud 24 jam untuk multitasking', rating: '4.4', size: '54 MB', version: 'v4.0.2-vip',
+        bannerBg: '#152238', iconBg: '#0284C7', iconFg: '#FFFFFF',
+        mods: ['Server Low Latency', 'Resolusi 1080p', 'Tanpa Iklan'],
+        desc: 'Jalankan aplikasi dan game di perangkat Android virtual secara terus-menerus.',
+        iconSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+        artSvg: `<svg class="hero-art" viewBox="0 0 400 225" fill="none"><rect width="400" height="225" fill="#152238"/><rect x="275" y="40" width="76" height="145" rx="16" fill="#0284C7"/></svg>`
+      }
+    ];
+
+    const state = { tab: 'all', category: 'Semua', installed: new Set() };
+    const starSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+
+    function getFiltered() {
+      return APPS.filter(app => {
+        if (state.tab === 'apps' && app.type !== 'apps') return false;
+        if (state.tab === 'games' && app.type !== 'games') return false;
+        if (state.tab === 'downloads' && !state.installed.has(app.id)) return false;
+        if (state.category !== 'Semua' && app.category !== state.category) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const list = getFiltered();
+      const source = list.length ? list : APPS;
+
+      document.getElementById('heroTrack').innerHTML = source.slice(0, 4).map(app => {
+        const done = state.installed.has(app.id);
+        return `
+          <article class="hero-card" onclick="openSheet('${app.id}')">
+            <div class="hero-banner" style="background-color: ${app.bannerBg};">
+              ${app.artSvg}
+              <h2 class="hero-banner-text">${app.tagline}</h2>
+            </div>
+            <div class="hero-footer">
+              <div class="hero-app-meta">
+                <div class="app-icon-sm" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+                <div class="hero-app-info">
+                  <div class="hero-app-name">${app.name}</div>
+                  <div class="hero-app-sub">
+                    <span>${app.dev}</span><span>•</span><span class="star-inline">${app.rating} ${starSvg}</span>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-dl ${done ? 'installed' : ''}" id="hero-btn-${app.id}" onclick="event.stopPropagation(); downloadApp('${app.id}')">
+                ${done ? 'Terinstal' : 'Unduh'}
+              </button>
+            </div>
+          </article>`;
+      }).join('');
+
+      const cols = [];
+      for (let i = 0; i < source.length; i += 3) cols.push(source.slice(i, i + 3));
+      document.getElementById('stackedTrack').innerHTML = cols.map(col => `
+        <div class="stacked-col">
+          ${col.map(app => `
+            <div class="list-app-row" onclick="openSheet('${app.id}')">
+              <div class="app-icon-md" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+              <div class="list-app-info">
+                <div class="list-app-name">${app.name}</div>
+                <div class="list-app-cat">${app.category} • ${app.mods[0]}</div>
+                <div class="list-app-stats"><span class="star-inline">${app.rating} ${starSvg}</span><span>${app.size}</span></div>
+              </div>
+            </div>`).join('')}
+        </div>`).join('');
+
+      document.getElementById('editorTrack').innerHTML = [...source].reverse().map(app => `
+        <article class="editor-card" onclick="openSheet('${app.id}')">
+          <div class="editor-thumb" style="background-color: ${app.bannerBg};">${app.artSvg}</div>
+          <div class="editor-meta">
+            <div class="editor-icon" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+            <div style="min-width:0;">
+              <div class="editor-name">${app.name}</div>
+              <div class="editor-sub"><span>${app.category}</span><span>•</span><span class="star-inline">${app.rating} ${starSvg}</span></div>
+            </div>
+          </div>
+        </article>`).join('');
+
+      document.getElementById('iconTrack').innerHTML = source.map(app => `
+        <div class="compact-card" onclick="openSheet('${app.id}')">
+          <div class="compact-icon" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+          <div>
+            <div class="compact-name">${app.name}</div>
+            <div class="compact-rating">${app.rating} ${starSvg}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    /* Interactions */
+    function scrollTrack(id, delta) { document.getElementById(id)?.scrollBy({ left: delta, behavior: 'smooth' }); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function downloadApp(id) {
+      if (state.installed.has(id)) return;
+      const targets = [document.getElementById(`hero-btn-${id}`), document.getElementById(`sheet-btn-${id}`)].filter(Boolean);
+      let p = 0;
+      const timer = setInterval(() => {
+        p += 25;
+        if (p >= 100) {
+          clearInterval(timer);
+          state.installed.add(id);
+          targets.forEach(btn => { btn.textContent = 'Terinstal'; btn.classList.add('installed'); });
+          showToast('Paket APK berhasil diunduh');
+        } else {
+          targets.forEach(btn => btn.textContent = p + '%');
+        }
+      }, 160);
+    }
+
+    function openSheet(id) {
+      const app = APPS.find(a => a.id === id);
+      if (!app) return;
+      const done = state.installed.has(app.id);
+      document.getElementById('sheetBody').innerHTML = `
+        <div class="sheet-header">
+          <div class="sheet-icon" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+          <div style="flex:1; min-width:0;">
+            <h2 style="font-size:1.2rem; font-weight:800;">${app.name}</h2>
+            <p style="font-size:0.82rem; color:var(--accent-text); font-weight:600; margin-top:2px;">${app.dev}</p>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${app.version}</p>
+          </div>
+        </div>
+        <button class="btn-dl ${done ? 'installed' : ''}" id="sheet-btn-${app.id}" style="width:100%; height:42px; font-size:0.9rem;" onclick="downloadApp('${app.id}')">
+          ${done ? 'Terinstal' : 'Unduh APK (' + app.size + ')'}
+        </button>
+        <div class="sheet-stats">
+          <div><strong>${app.rating} ★</strong><span>Rating</span></div>
+          <div><strong>${app.size}</strong><span>Ukuran</span></div>
+          <div><strong>${app.category}</strong><span>Kategori</span></div>
+        </div>
+        <div>
+          <h3 style="font-size:0.9rem; font-weight:700; margin-bottom:8px;">Fitur Modifikasi</h3>
+          <div class="mod-list">
+            ${app.mods.map(m => `<div class="mod-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg><span>${m}</span></div>`).join('')}
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:0.9rem; font-weight:700; margin-bottom:6px;">Tentang Aplikasi</h3>
+          <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.55;">${app.desc}</p>
+        </div>`;
+      document.getElementById('appModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeSheet() {
+      document.getElementById('appModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    /* Profile Modal Controls */
+    function openProfile() {
+      document.getElementById('profileModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeProfile() {
+      document.getElementById('profileModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('profileTrigger').addEventListener('click', openProfile);
+    document.getElementById('closeProfileBtn').addEventListener('click', closeProfile);
+    document.getElementById('profileModal').addEventListener('click', e => {
+      if (e.target.id === 'profileModal') closeProfile();
+    });
+
+    document.getElementById('accountSwitcherBtn').addEventListener('click', () => {
+      document.getElementById('accountSwitcherBtn').classList.toggle('rotated');
+      document.getElementById('accountSwitcher').classList.toggle('open');
+    });
+
+    /* Navigation & Search */
+    function setTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.d-nav-btn, .b-nav-item').forEach(el => {
+        if (el.dataset.tab) el.classList.toggle('active', el.dataset.tab === tab);
+      });
+      renderAll();
+    }
+
+    function renderSearchResults(q) {
+      const term = q.trim().toLowerCase();
+      const hits = APPS.filter(a => a.name.toLowerCase().includes(term) || a.category.toLowerCase().includes(term) || a.dev.toLowerCase().includes(term));
+      document.getElementById('searchResults').innerHTML = hits.map(app => `
+        <div class="list-app-row" onclick="closeSearch(); openSheet('${app.id}')">
+          <div class="app-icon-md" style="background-color: ${app.iconBg}; color: ${app.iconFg};">${app.iconSvg}</div>
+          <div class="list-app-info">
+            <div class="list-app-name">${app.name}</div>
+            <div class="list-app-cat">${app.dev} • ${app.category}</div>
+            <div class="list-app-stats"><span class="star-inline">${app.rating} ${starSvg}</span><span>${app.size}</span></div>
+          </div>
+        </div>`).join('');
+    }
+
+    function openSearch() {
+      document.getElementById('searchOverlay').classList.add('open');
+      const inp = document.getElementById('mobileSearchInput');
+      inp.focus();
+      renderSearchResults(inp.value);
+    }
+
+    function closeSearch() { document.getElementById('searchOverlay').classList.remove('open'); }
+
+    document.querySelectorAll('.d-nav-btn, .b-nav-item').forEach(btn => {
+      if (btn.dataset.tab) btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        state.category = pill.dataset.cat;
+        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        renderAll();
+      });
+    });
+
+    document.getElementById('mobileSearchTrigger').addEventListener('click', openSearch);
+    document.getElementById('closeSearchBtn').addEventListener('click', closeSearch);
+    document.getElementById('mobileSearchInput').addEventListener('input', e => renderSearchResults(e.target.value));
+    document.getElementById('desktopSearchInput').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      if (q) { openSearch(); document.getElementById('mobileSearchInput').value = e.target.value; renderSearchResults(q); }
+    });
+
+    document.getElementById('appModal').addEventListener('click', e => { if (e.target.id === 'appModal') closeSheet(); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeSearch(); closeProfile(); } });
+
+    renderAll();
+  </script>
+</body>
+</html>
