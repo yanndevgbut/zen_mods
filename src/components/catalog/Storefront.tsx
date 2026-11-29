@@ -12,7 +12,8 @@ const profileGroups = [
   [['Aplikasi & game mod saya', Layers3], ['Notifikasi & penawaran', Bell], ['Riwayat Unduhan & Patch', History], ['Daftar Keinginan (Wishlist)', Heart], ['ZEN Secure', ShieldCheck], ['ZEN Points', Star], ['Personalisasi & Akses', SlidersHorizontal]],
   [['Setelan', Settings], ['Bantuan & masukan', HelpCircle]],
 ] as const;
-const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Game', Gamepad2], ['Telusuri', Search]] as const;
+const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Search]] as const;
+type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game', 'Unduhan'] as const;
 type Tab = typeof desktopNav[number];
 type Panel = 'detail' | 'search' | 'profile' | 'info';
@@ -112,6 +113,7 @@ export function Storefront() {
   const { apps } = useCatalog();
   const saved = useSyncExternalStore(subscribePersonal, readPersonal, () => initial);
   const [tab, setTab] = useState<Tab>('Beranda');
+  const [mobileTransition, setMobileTransition] = useState<{ target: MobileTab; sequence: number } | null>(null);
   const [category, setCategory] = useState('Semua');
   const [query, setQuery] = useState('');
   const [mobileQuery, setMobileQuery] = useState('');
@@ -154,6 +156,10 @@ export function Storefront() {
   };
   const openApp = useCallback((app: AppItem) => { setActive(app.id); openPanel('detail'); }, [openPanel]);
   const selectTab = (next: Tab) => { setTab(next); setCategory('Semua'); setQuery(''); };
+  const selectMobileTab = (next: MobileTab) => {
+    if (next !== tab) setMobileTransition((previous) => ({ target: next, sequence: (previous?.sequence ?? 0) + 1 }));
+    selectTab(next);
+  };
   const showInfo = (title: string) => {
     if (title === 'Notifikasi & penawaran') updatePersonal((previous) => ({ ...previous, read: true }));
     setInfo(title); openPanel('info');
@@ -213,7 +219,22 @@ export function Storefront() {
       {query.trim() ? <section className="store-section"><h2>Hasil pencarian</h2>{rows(findApps(query), 'Tidak ada hasil yang cocok.')}</section> : tab === 'Unduhan' ? <section className="store-section"><h2>Riwayat Unduhan</h2>{rows(listed(saved.history), 'Belum ada unduhan simulasi.')}</section> : renderCatalog()}
       <footer className="store-footer"><span>ZEN MODS · Preview katalog</span><button onClick={() => showInfo('Kebijakan Privasi')}>Kebijakan Privasi</button></footer>
     </main>
-    <nav className="store-bottom-nav" aria-label="Navigasi bawah">{mobileNav.map(([name, Icon]) => <button key={name} aria-current={tab === name ? 'page' : undefined} aria-expanded={name === 'Telusuri' ? panel === 'search' : undefined} onClick={() => name === 'Telusuri' ? openSearch() : selectTab(name)}><span><Icon size={20} /></span>{name}</button>)}</nav>
+    <nav className="store-bottom-nav" aria-label="Navigasi bawah" data-active={tab === 'Beranda' ? 'home' : tab === 'Aplikasi' ? 'apps' : undefined}>
+      <span className="store-nav-indicator" aria-hidden="true" />
+      {mobileNav.map(([name, Icon]) => (
+        <button key={name} aria-current={tab === name ? 'page' : undefined} aria-expanded={name === 'Telusuri' ? panel === 'search' : undefined} onClick={() => name === 'Telusuri' ? openSearch() : selectMobileTab(name)}>
+          <span className="store-nav-icon" aria-hidden="true">
+            {tab === name && mobileTransition?.target === name ? (
+              <span className="store-nav-scene" key={mobileTransition.sequence}>
+                <span className="store-nav-cube"><span /><span /><span /><span /></span>
+                <Icon className="store-nav-settle" size={20} />
+              </span>
+            ) : <Icon size={20} />}
+          </span>
+          {name}
+        </button>
+      ))}
+    </nav>
     {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div><button className="store-icon-button store-bookmark" aria-label="Simpan ke wishlist" aria-pressed={saved.wishlist.includes(selected.id)} onClick={() => updatePersonal((previous) => ({ ...previous, wishlist: previous.wishlist.includes(selected.id) ? previous.wishlist.filter((id) => id !== selected.id) : [...previous.wishlist, selected.id] }))}><Bookmark size={21} fill={saved.wishlist.includes(selected.id) ? 'currentColor' : 'none'} /></button></div>
