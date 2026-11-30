@@ -2,8 +2,13 @@ import type { createClient } from './server';
 
 export function authOrigin(request: Request) {
   const origin = new URL(request.url).origin;
-  const production = 'https://zenmods.vercel.app';
-  return origin === 'http://localhost:3000' ? origin : production;
+  if (origin === 'http://localhost:3000') return origin;
+
+  const production = new URL(process.env.APP_ORIGIN ?? 'https://zenmods.vercel.app');
+  if (production.protocol !== 'https:' || production.href !== `${production.origin}/`) {
+    throw new Error('APP_ORIGIN must be an HTTPS origin without a path, query, or fragment.');
+  }
+  return production.origin;
 }
 
 export function authNext(value: unknown) {
