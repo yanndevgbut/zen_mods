@@ -48,10 +48,14 @@ function ManageAccount({ account, back }: { account: Account; back: () => void }
 
 function RequestMod({ back, siteKey }: { back: () => void; siteKey: string }) {
   const [attempt, setAttempt] = useState(0);
+  const [token, setToken] = useState('');
   const [result, submit, pending] = useActionState<ProfileResult, FormData>(async (previous, data) => {
-    const next = await submitModRequest(previous, data);
-    setAttempt((current) => current + 1);
-    return next;
+    try {
+      return await submitModRequest(previous, data);
+    } finally {
+      setToken('');
+      setAttempt((current) => current + 1);
+    }
   }, { status: 'idle', message: '' });
   const [draft, setDraft] = useState({ appName: '', appUrl: '', modDetails: '', description: '' });
   const update = (field: keyof typeof draft, value: string) => setDraft((previous) => ({ ...previous, [field]: value }));
@@ -65,8 +69,9 @@ function RequestMod({ back, siteKey }: { back: () => void; siteKey: string }) {
       <label>Bagian yang ingin dimodifikasi <textarea name="modDetails" value={draft.modDetails} onChange={(event) => update('modDetails', event.target.value)} rows={2} maxLength={1000} required /></label>
       <label>Deskripsi <textarea name="description" value={draft.description} onChange={(event) => update('description', event.target.value)} rows={3} maxLength={2000} required /></label>
       {result.status === 'error' && <p role="alert">{result.message}</p>}
-      <Turnstile siteKey={siteKey} action="mod_request" resetKey={attempt} />
-      <button className="store-download store-download-large" disabled={pending}>{pending ? 'Mengirim…' : 'Kirim request'}</button>
+      <input name="cf-turnstile-response" type="hidden" value={token} />
+      <Turnstile siteKey={siteKey} action="mod_request" resetKey={attempt} onToken={setToken} />
+      <button className="store-download store-download-large" disabled={pending || (Boolean(siteKey) && !token)}>{pending ? 'Mengirim…' : siteKey && !token ? 'Menunggu verifikasi…' : 'Kirim request'}</button>
     </form>}
   </>;
 }

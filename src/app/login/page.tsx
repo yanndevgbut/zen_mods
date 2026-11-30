@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { LogIn } from 'lucide-react';
+import { GoogleLoginForm } from '@/components/GoogleLoginForm';
 import { authNext } from '@/lib/supabase/auth';
 import { getSupabaseConfig } from '@/lib/supabase/env';
 import { turnstileSiteKey } from '@/lib/turnstile';
-import { Turnstile } from '@/components/Turnstile';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <p className="text-sm text-secondary">Gunakan akun Google untuk masuk.</p>
       {!configured && <p role="status" className="text-sm text-secondary">Login belum dikonfigurasi.</p>}
       {configured && error && <p role="alert" className="text-sm text-secondary">{error === 'turnstile' ? 'Verifikasi keamanan gagal. Tunggu verifikasi selesai lalu coba lagi.' : 'Login belum berhasil. Coba lagi atau hubungi pengelola.'}</p>}
-      {configured && <form action="/auth/google" method="post" className="grid gap-3">
-        <input name="next" type="hidden" value={authNext(next ?? null)} />
-        <Turnstile siteKey={siteKey} action="google_login" />
-        <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-3 font-bold text-canvas"><LogIn size={18} aria-hidden /> Masuk dengan Google</button>
-      </form>}
+      {configured && <GoogleLoginForm siteKey={siteKey} next={authNext(next ?? null)} />}
     </section>
   </main>;
 }
