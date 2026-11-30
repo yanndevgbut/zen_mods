@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Send } from 'lucide-react';
-import { AdminSearch } from '@/components/admin/shell';
+import { LiveUserSearch, useLiveUserSearch } from '@/components/admin/live-user-search';
 import { sendAdminMessage } from './actions';
 import { messageBodyLimit, messageSendFailure, messageTitleLimit } from './limits';
 
@@ -15,6 +15,7 @@ export function MessageComposer({ recipients, query, lookupError, children }: {
   lookupError?: string;
   children: ReactNode;
 }) {
+  const search = useLiveUserSearch('/admin/messages', query);
   const [recipient, setRecipient] = useState<Recipient | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -48,23 +49,23 @@ export function MessageComposer({ recipients, query, lookupError, children }: {
           <h2 id="za-messages-title">Tulis Pesan</h2>
           <p className="za-sub">Kirim pesan ke kotak masuk satu pengguna ZEN MODS.</p>
         </div>
-        <AdminSearch path="/admin/messages" query={query} label="Cari penerima" placeholder="Cari nama atau email..." />
+        <LiveUserSearch search={search} label="Cari penerima" />
       </div>
-      {lookupError ? <p className="za-form-error" role="alert">{lookupError}</p> : !recipients.length && (
+      {search.pending ? <p className="za-sub" aria-hidden="true">Mencari…</p> : lookupError ? <p className="za-form-error" role="alert">{lookupError}</p> : !recipients.length && (
         <p className="za-sub">{query ? 'Tidak ada penerima yang cocok. Coba nama atau email lain.' : 'Tidak ada penerima di halaman ini.'}</p>
       )}
       <form className="za-editor" method="post" onSubmit={send} aria-busy={busy}>
         <label className="za-field za-full">Penerima
-          <select name="recipient" className="za-input" value={recipient?.id ?? ''} required disabled={busy || !options.length} onChange={(event) => {
+          <select name="recipient" className="za-input" value={recipient?.id ?? ''} required disabled={busy || search.pending || !options.length} onChange={(event) => {
             setRecipient(options.find((user) => user.id === event.target.value) ?? null);
             setError('');
             setConfirmation('');
           }}>
             <option value="">Pilih penerima</option>
-            {options.map((user) => <option key={user.id} value={user.id}>{recipientLabel(user)}</option>)}
+            {(search.pending ? (recipient ? [recipient] : []) : options).map((user) => <option key={user.id} value={user.id}>{recipientLabel(user)}</option>)}
           </select>
         </label>
-        {children && <div className="za-full">{children}</div>}
+        {!search.pending && children && <div className="za-full">{children}</div>}
         <label className="za-field za-full">Subjek
           <input name="title" className="za-input" required maxLength={messageTitleLimit} disabled={busy} />
           <span className="za-sub">Maksimal {messageTitleLimit} karakter.</span>

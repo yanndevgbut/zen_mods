@@ -10,11 +10,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   if (!access.ok) return <AdminAccessMessage unavailable={access.unavailable} />;
   const { page, query } = parseListParams(await searchParams);
   const result = await readUsers(access.supabase, { page, query });
-  if (!result.data) return <p className="za-form-error" role="alert">{result.error}</p>;
 
   return (
-    <UsersView users={result.data.rows} query={query}>
-      <AdminPagination page={page} hasNext={result.data.hasNext} href={listHref('/admin/users', { q: query })} />
+    <UsersView users={result.data?.rows ?? []} query={query} lookupError={result.error}>
+      <AdminPagination page={page} hasNext={result.data?.hasNext ?? false} href={listHref('/admin/users', { q: query })} />
     </UsersView>
   );
 }

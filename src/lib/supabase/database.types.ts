@@ -91,13 +91,14 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      get_mod_ratings: { Args: { app_ids: string[] }; Returns: { app_id: string; average_score: number; vote_count: number; own_score: number | null }[] };
+      rate_mod: { Args: { target_app_id: string; new_score: number }; Returns: undefined };
       send_inbox_message: { Args: { target_user_id: string; message_title: string; message_body: string }; Returns: string };
       mark_inbox_message_read: { Args: { message_id: string }; Returns: string | null };
       list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null })[] };
       set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
       save_catalog_app: { Args: { target_app_id: string | null; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean | null }; Returns: string | null };
-      resolve_app_download: { Args: { app_slug: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };
-      get_download_path: { Args: { app_slug: string }; Returns: string | null };
+      resolve_app_download: { Args: { app_slug: string; caller_id: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };
     };
     Enums: {
       app_kind: AppKind;

@@ -1,6 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { configuredAuthOrigin } from '@/lib/supabase/auth';
+import { createBackendClient } from '@/lib/supabase/backend';
+import { verifyTurnstile } from '@/lib/turnstile';
 import { normalizeRequestLink } from '@/lib/request-link';
 import { createClient } from '@/lib/supabase/server';
 
@@ -42,9 +46,16 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   const supabase = await createClient();
   if (!supabase) return { status: 'error', message: 'Layanan request belum tersedia.' };
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return { status: 'error', message: 'Masuk kembali untuk mengirim request.' };
+  if (authError || !user || user.is_anonymous) return { status: 'error', message: 'Masuk kembali untuk mengirim request.' };
 
-  const { error } = await supabase.from('requests').insert({ app_name, app_url, mod_details, note, kind: 'mod' });
+  const origin = (await headers()).get('origin');
+  const expectedOrigin = configuredAuthOrigin(origin);
+  if (origin !== expectedOrigin || !await verifyTurnstile(fields.get('cf-turnstile-response'), 'mod_request', new URL(expectedOrigin).hostname)) {
+    return { status: 'error', message: 'Verifikasi keamanan gagal. Selesaikan tantangan baru lalu coba lagi.' };
+  }
+  const backend = createBackendClient();
+  if (!backend) return { status: 'error', message: 'Layanan request belum tersedia.' };
+  const { error } = await backend.from('requests').insert({ requester_id: user.id, app_name, app_url, mod_details, note, kind: 'mod' });
   if (error) return { status: 'error', message: 'Request gagal dikirim. Coba lagi.' };
   return { status: 'saved', message: 'Request dikirim dan menunggu tinjauan admin.' };
 }

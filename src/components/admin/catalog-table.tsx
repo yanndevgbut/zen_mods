@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Gamepad2, Package, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { cycleAdminApp, deleteAdminApp } from '@/app/admin/actions';
 import { catalogStatuses, mutationFailure } from '@/data/admin';
+import { trustedCatalogAsset } from '@/lib/catalog-assets';
 import type { AppItem } from '@/types/app';
 import { AdminDialog } from './dialog';
 import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
@@ -17,10 +18,11 @@ export function StatusBadge({ label, tone }: { label: string; tone: 'live' | 're
 function CatalogIcon({ app }: { app: AppItem }) {
   const [failed, setFailed] = useState('');
   const Icon = app.kind === 'game' ? Gamepad2 : Package;
+  const src = trustedCatalogAsset(app.icon);
   return (
     <span className="za-app-icon">
-      {/^(https?:\/\/|\/(?!\/))/i.test(app.icon) && app.icon !== failed ? (
-        <Image src={app.icon} alt="" width={34} height={34} unoptimized onError={() => setFailed(app.icon)} />
+      {src && src !== failed ? (
+        <Image src={src} alt="" width={34} height={34} unoptimized referrerPolicy="no-referrer" onError={() => setFailed(src)} />
       ) : <Icon size={17} aria-hidden="true" />}
     </span>
   );

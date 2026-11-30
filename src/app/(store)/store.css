@@ -143,7 +143,7 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-detail-head > div, .store-account > div:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .store-detail-head small { color: var(--accent-text); }
 .store-bookmark[aria-pressed='true'] { color: var(--accent-text); }
-.store-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; border-block: 1px solid var(--border); padding-block: 10px; text-align: center; }
+.store-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; border-block: 1px solid var(--border); padding-block: 10px; text-align: center; }
 .store-metrics dt { color: var(--text-secondary); font-size: .74rem; }
 .store-metrics dd { font-weight: 800; font-size: .84rem; overflow-wrap: anywhere; }
 .store-features { display: grid; gap: 6px; }
@@ -160,7 +160,7 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-account-form input, .store-account-form textarea { width: 100%; min-height: 44px; padding: 8px 12px; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
 .store-account-form textarea { resize: vertical; }
 .store-verified-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; overflow-wrap: anywhere; }
-.store-verified { flex: none; width: 20px; height: 20px; object-fit: contain; }
+.store-verified { flex: none; width: 22px; height: 22px; object-fit: contain; }
 .store-inbox-trigger { position: relative; }
 .store-inbox-count { position: absolute; inset: 0 -2px auto auto; min-width: 18px; padding: 1px 3px; border-radius: var(--radius-pill); background: var(--accent-hover); color: #fff; font-size: .62rem; font-weight: 800; line-height: 16px; text-align: center; }
 .store-inbox-list { display: grid; border-block-start: 1px solid var(--border); }
@@ -171,6 +171,24 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-inbox-list small { color: var(--text-secondary); }
 .store-inbox-message { display: grid; gap: 8px; overflow-wrap: anywhere; }
 .store-inbox-pages { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.store-inbox-loading { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: 160px; padding: 24px 12px; text-align: center; }
+.store-inbox-envelope { position: relative; display: block; width: 68px; height: 46px; isolation: isolate; perspective: 240px; }
+.store-inbox-envelope::before { content: ''; position: absolute; inset: 0; background: var(--accent-hover); border-radius: 6px; }
+.store-inbox-envelope-letter { position: absolute; z-index: 1; inset: 5px 9px 4px; border-radius: 4px; background: var(--text-primary); animation: store-inbox-letter 2.2s ease-in-out 2; }
+.store-inbox-envelope-letter::before { content: ''; position: absolute; inset: 6px 10px auto; height: 2px; background: var(--accent-text); box-shadow: 0 5px var(--accent-text); }
+.store-inbox-envelope-pocket { position: absolute; z-index: 2; inset: 0; border-radius: 6px; background: linear-gradient(148deg, var(--accent) 49%, transparent 50%), linear-gradient(212deg, var(--accent-hover) 49%, var(--accent) 50%); clip-path: polygon(0 0, 50% 53%, 100% 0, 100% 100%, 0 100%); }
+.store-inbox-envelope-flap { position: absolute; z-index: 3; inset: 0 0 auto; height: 57%; border-radius: 6px 6px 0 0; background: var(--accent-text); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; animation: store-inbox-flap 2.2s ease-in-out 2; }
+@keyframes store-inbox-flap {
+  0%, 12%, 88%, 100% { transform: rotateX(0); z-index: 3; }
+  38%, 62% { transform: rotateX(-165deg); z-index: 0; }
+}
+@keyframes store-inbox-letter {
+  0%, 27%, 73%, 100% { transform: translateY(0); }
+  46%, 54% { transform: translateY(-18px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-inbox-envelope-letter, .store-inbox-envelope-flap { animation: none; }
+}
 .store-account button[aria-expanded='true'] svg { transform: rotate(180deg); }
 .store-switcher { display: grid; flex-basis: 100%; }
 .store-switcher button { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 44px; text-align: start; border-top: 1px solid var(--border); }

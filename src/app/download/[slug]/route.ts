@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { signApkDownload } from '@/lib/supabase/apk-signing';
+import { resolveAppDownload } from '@/lib/supabase/apk-signing';
 import { normalizeDownloadLink } from '@/lib/download-links';
 
 const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' };
@@ -17,9 +17,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return response('Masuk untuk mengunduh.', 401);
 
-  const { data, error } = await supabase.rpc('resolve_app_download', { app_slug: slug });
-  if (error) return response('Layanan unduhan belum tersedia.', 503);
-  const download = data?.[0];
+  const resolved = await resolveAppDownload(slug, user.id);
+  if (resolved.unavailable) return response('Layanan unduhan belum tersedia.', 503);
+  const { download } = resolved;
   if (!download) {
     const { data: app, error: lookupError } = await supabase.from('apps').select('id').eq('slug', slug).eq('status', 'Live').maybeSingle();
     if (lookupError) return response('Layanan unduhan belum tersedia.', 503);
@@ -32,8 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     } catch { /* Disabled or invalid legacy destination; only use configured private fallback. */ }
   }
   if (!download.object_path) return response('Unduhan belum tersedia.', 404);
-  const signed = await signApkDownload(download.object_path);
-  if (signed.unavailable) return response('Layanan unduhan belum tersedia.', 503);
-  if (!signed.url) return response('File APK tidak tersedia.', 404);
-  return NextResponse.redirect(signed.url, { status: 303, headers });
+  const signedUrl = await resolved.signLegacyApk();
+  if (!signedUrl) return response('File APK tidak tersedia.', 404);
+  return NextResponse.redirect(signedUrl, { status: 303, headers });
 }

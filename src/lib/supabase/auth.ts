@@ -1,7 +1,10 @@
 import type { createClient } from './server';
 
 export function authOrigin(request: Request) {
-  const origin = new URL(request.url).origin;
+  return configuredAuthOrigin(new URL(request.url).origin);
+}
+
+export function configuredAuthOrigin(origin: string | null) {
   if (origin === 'http://localhost:3000') return origin;
 
   const production = new URL(process.env.APP_ORIGIN ?? 'https://zenmods.vercel.app');

@@ -1,7 +1,9 @@
 import { Storefront } from '@/components/catalog/Storefront';
 import { getStoreAccount } from '@/lib/supabase/auth';
 import { toAppItem } from '@/lib/supabase/catalog';
+import { getModRatings } from '@/lib/supabase/mod-ratings';
 import { createClient } from '@/lib/supabase/server';
+import { turnstileSiteKey } from '@/lib/turnstile';
 import './store.css';
 
 export const dynamic = 'force-dynamic';
@@ -13,5 +15,7 @@ export default async function Home() {
     supabase?.from('apps').select('*').eq('status', 'Live').order('created_at', { ascending: false }),
     supabase?.from('categories').select('name').order('name'),
   ]);
-  return <Storefront apps={result?.data?.map(toAppItem) ?? []} unavailable={!result || !!result.error} account={account} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
+  const apps = result?.data?.map(toAppItem) ?? [];
+  const ratings = await getModRatings(supabase, apps.map(({ id }) => id));
+  return <Storefront apps={apps} ratings={ratings} unavailable={!result || !!result.error} account={account} turnstileKey={turnstileSiteKey()} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
 }

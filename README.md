@@ -32,11 +32,24 @@ where id = '<id-pengguna-yang-terverifikasi>'::uuid;
 
 Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan yang belum punya backend tidak disimulasikan.
 
+## Cloudflare Turnstile
+
+1. Tambahkan widget **Managed** di Cloudflare Turnstile dan izinkan hostname `zenxofc.my.id`.
+2. Di Vercel **Production**, isi `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, dan `SUPABASE_SECRET_KEY`. Jangan beri awalan `NEXT_PUBLIC_` pada secret key. Jangan bagikan nilai secret di chat atau GitHub.
+3. Jadwalkan migrasi database dan deploy dalam satu jendela pemeliharaan. Terapkan migrasi baru sebelum mengalihkan trafik ke deploy baru. Versi lama tidak bisa membuat Request Mod atau menyelesaikan unduhan setelah migrasi diterapkan.
+4. Uji login Google, Request Mod, dan unduhan Free/VIP setelah deploy. Formulir menolak token yang tidak valid, kedaluwarsa, atau tidak cocok dengan hostname dan aksi. Tanpa konfigurasi Turnstile, kedua formulir tidak bisa dikirim di produksi.
+
+Turnstile melindungi formulir ZEN MODS; pengaturan ini tidak mengaktifkan CAPTCHA pada API Auth Supabase. Untuk pengembangan `http://localhost:3000`, kedua variabel Turnstile bisa dikosongkan. Request Mod tetap memerlukan Supabase server key lokal.
+
+## Rating mod
+
+Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login dapat memberikan atau mengubah satu rating 1–5 bintang per mod lewat bagian **Rating Mod**. Data rating per akun tidak dipublikasikan.
+
 ## Paket Free dan VIP
 
 - Akun dan entri katalog mulai dari `Free`. Super Admin bisa mengubah paket akun di **Admin → Pengguna** dan akses aplikasi di **Tambah/Edit Mod**. Paket akun tidak mengubah role admin.
 - Unduhan baru diatur lewat link Free/VIP, bukan path APK. APK lama yang sudah aktif tetap memakai bucket privat **apks**.
-- Set `SUPABASE_SECRET_KEY` di environment server Vercel untuk menerbitkan URL unduh. Buat secret key baru di Supabase; jangan pakai key yang pernah terekspos, jangan beri awalan `NEXT_PUBLIC_`, dan jangan commit nilainya.
+- Set `SUPABASE_SECRET_KEY` di environment server Vercel agar backend bisa memproses Request Mod, memilih link unduhan, dan menerbitkan signed URL untuk APK privat. Gunakan secret baru jika key lama pernah terekspos, jangan beri awalan `NEXT_PUBLIC_`, dan jangan commit nilainya.
 - Semua unduhan memerlukan login. Aplikasi VIP boleh muncul di katalog publik, tetapi hanya akun VIP yang bisa mendapatkan URL unduh. URL bertanda tangan untuk APK privat berlaku 60 detik dan bisa digunakan siapa pun yang memegangnya sampai kedaluwarsa. Perubahan paket memblokir URL baru, bukan URL yang sudah diterbitkan.
 - Card **Dashboard VIP** muncul di profil akun VIP. Rute `/vip` mengarahkan pengunjung dan akun Free ke beranda.
 
