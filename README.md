@@ -32,7 +32,7 @@ where id = '<id-pengguna-yang-terverifikasi>'::uuid;
 
 ### MFA Super Admin
 
-Admin masuk dengan Google, lalu membuka `/admin` untuk mendaftarkan authenticator TOTP atau memasukkan kode enam digit yang berubah otomatis. Jangan bagikan QR pendaftaran atau kode. Tidak ada PIN statis yang disimpan di aplikasi.
+Admin masuk dengan Google, lalu membuka `/admin` untuk mendaftarkan authenticator TOTP atau memasukkan kode enam digit yang berubah otomatis. Jika tidak bisa memindai QR, buka opsi **Gunakan kunci penyiapan**, lalu tambahkan kunci sebagai akun berbasis waktu di aplikasi authenticator. Jangan bagikan QR, kunci penyiapan, atau kode. Tidak ada PIN statis yang disimpan di aplikasi.
 
 Untuk rollout, pastikan TOTP tersedia di Supabase Auth dan akun Super Admin memiliki faktor terverifikasi sebelum menerapkan `20261201004000_admin_mfa.sql`. Jika belum ada faktor, deploy antarmuka MFA terlebih dahulu, selesaikan pendaftaran, lalu aktifkan migrasi. Migrasi mewajibkan sesi `aal2` di RLS dan RPC admin, termasuk pengubahan paket. Jika perangkat hilang, pulihkan faktor lewat administrator Supabase setelah memverifikasi identitas pemilik; jangan melonggarkan aturan database.
 

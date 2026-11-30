@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { getAdminIdentity } from '@/app/admin/access';
 
-type Enrollment = { id: string; qr: string };
+type Enrollment = { id: string; qr: string; setupKey: string };
 export type MfaState = { error?: string; enrollment?: Enrollment };
 
 export async function startAdminMfa(): Promise<MfaState> {
@@ -27,7 +27,7 @@ export async function startAdminMfa(): Promise<MfaState> {
     return { error: 'Authenticator belum dapat didaftarkan.' };
   }
   const qr = Buffer.from(data.totp.qr_code.slice(qrPrefix.length), 'utf8').toString('base64');
-  return { enrollment: { id: data.id, qr: `data:image/svg+xml;base64,${qr}` } };
+  return { enrollment: { id: data.id, qr: `data:image/svg+xml;base64,${qr}`, setupKey: data.totp.secret } };
 }
 
 export async function verifyAdminMfa(_previous: MfaState, fields: FormData): Promise<MfaState> {
