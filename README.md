@@ -34,7 +34,7 @@ Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan 
 ## Paket Free dan VIP
 
 - Akun dan entri katalog mulai dari `Free`. Super Admin bisa mengubah paket akun di **Admin → Pengguna** dan akses aplikasi di **Tambah/Edit Mod**. Paket akun tidak mengubah role admin.
-- Unggah APK yang berizin ke bucket **apks** di Supabase Storage. Pertahankan bucket privat. Tautkan path objek melalui pengelola APK di katalog admin, misalnya `nama-aplikasi/versi-1.apk`. Gunakan path unik per aplikasi dan versi.
+- Unduhan baru diatur lewat link Free/VIP, bukan path APK. APK lama yang sudah aktif tetap memakai bucket privat **apks**.
 - Set `SUPABASE_SECRET_KEY` di environment server Vercel untuk menerbitkan URL unduh. Buat secret key baru di Supabase; jangan pakai key yang pernah terekspos, jangan beri awalan `NEXT_PUBLIC_`, dan jangan commit nilainya.
 - Semua unduhan memerlukan login. Aplikasi VIP boleh muncul di katalog publik, tetapi hanya akun VIP yang bisa mendapatkan URL unduh. URL bertanda tangan untuk APK privat berlaku 60 detik dan bisa digunakan siapa pun yang memegangnya sampai kedaluwarsa. Perubahan paket memblokir URL baru, bukan URL yang sudah diterbitkan.
 - Card **Dashboard VIP** muncul di profil akun VIP. Rute `/vip` mengarahkan pengunjung dan akun Free ke beranda.
@@ -44,6 +44,10 @@ Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan 
 - Isi **Link Free** dan **Link VIP** saat menambah atau mengedit aplikasi. Link Free menerima `https://sfl.gl/` secara bawaan. Jika perlu domain lain, atur `DOWNLOAD_FREE_HOSTS` di environment server Vercel ke daftar host yang dipercaya, dipisah koma, tanpa `https://` atau path. Host harus cocok persis. Jika variabel sengaja diisi kosong, link eksternal Free dinonaktifkan. Link VIP hanya menerima HTTPS di `mediafire.com` atau `www.mediafire.com`.
 - Server memilih link berdasarkan paket akun. Akun Free tidak menerima link VIP, dan tidak bisa mengunduh aplikasi khusus VIP. Link kosong atau tidak valid menghasilkan **Unduhan belum tersedia**, kecuali fallback APK privat diaktifkan dan tersedia. Aplikasi lama yang belum punya konfigurasi link tetap memakai APK privat yang sudah ditautkan.
 - Link publik dari penyedia eksternal dapat dibagikan setelah pengguna menerimanya. Gunakan APK privat jika akses file perlu benar-benar dibatasi.
+
+## Kategori katalog
+
+Super Admin membuat, mengganti nama, dan menghapus kategori lewat **Admin → Kategori**. Penggantian nama ikut memperbarui aplikasi terkait. Pindahkan aplikasi ke kategori lain sebelum menghapus kategori yang sedang dipakai.
 
 ## Inbox
 

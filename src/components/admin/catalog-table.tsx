@@ -3,11 +3,10 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FileDown, Gamepad2, Package, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Gamepad2, Package, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { cycleAdminApp, deleteAdminApp } from '@/app/admin/actions';
 import { catalogStatuses, mutationFailure } from '@/data/admin';
 import type { AppItem } from '@/types/app';
-import { ApkEditor } from './apk-editor';
 import { AdminDialog } from './dialog';
 import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
 
@@ -30,7 +29,6 @@ function CatalogIcon({ app }: { app: AppItem }) {
 export function CatalogTable({ items, compact = false }: { items: AppItem[]; compact?: boolean }) {
   const { edit, notify } = useAdminActions();
   const [removing, setRemoving] = useState<AppItem | null>(null);
-  const [editingApk, setEditingApk] = useState<AppItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -80,7 +78,6 @@ export function CatalogTable({ items, compact = false }: { items: AppItem[]; com
                 <td><StatusBadge label={app.accessPlan} tone={app.accessPlan === 'VIP' ? 'review' : 'draft'} /></td>
                 <td><div className="za-row-buttons">
                   <button className="za-icon-button" type="button" disabled={busy} onClick={() => edit(app)} title="Edit mod" aria-label={`Edit ${app.name}`}><Pencil size={15} /></button>
-                  <button className="za-icon-button" type="button" disabled={busy} onClick={() => setEditingApk(app)} title="Atur path APK" aria-label={`Atur path APK ${app.name}`}><FileDown size={15} /></button>
                   <button className="za-icon-button" type="button" disabled={busy} onClick={() => cycleStatus(app)} title="Ubah status" aria-label={`Ubah status ${app.name}`}><RefreshCw size={15} /></button>
                   <button className="za-icon-button za-icon-danger" type="button" disabled={busy} onClick={() => openDelete(app)} title="Hapus mod" aria-label={`Hapus ${app.name}`}><Trash2 size={15} /></button>
                 </div></td>
@@ -90,7 +87,6 @@ export function CatalogTable({ items, compact = false }: { items: AppItem[]; com
           </tbody>
         </table>
       </div>
-      {editingApk && <ApkEditor key={editingApk.id} app={editingApk} onClose={() => setEditingApk(null)} onSave={() => { setEditingApk(null); notify('Path APK disimpan'); }} />}
       {removing && <AdminDialog title="Hapus Mod" compact busy={busy} onClose={() => openDelete(null)}>
         <p className="za-delete-copy">Hapus <strong>{removing.name}</strong> dari katalog? Tindakan ini tidak dapat dibatalkan.</p>
         {error && <p className="za-form-error" role="alert">{error}</p>}

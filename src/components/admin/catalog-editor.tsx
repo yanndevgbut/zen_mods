@@ -2,19 +2,33 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { readAdminDownloadOptions, saveAdminApp, type AdminDownloadOptions } from '@/app/admin/actions';
+import { readAdminCategories } from '@/app/admin/categories/actions';
+import type { Category } from '@/app/admin/categories/queries';
 import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 import { AdminDialog } from './dialog';
 
-const newDownloadOptions: AdminDownloadOptions = { free_url: null, vip_url: null, use_private_apk: false };
+const newDownloadOptions: Pick<AdminDownloadOptions, 'free_url' | 'vip_url'> = { free_url: null, vip_url: null };
 
 export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose: () => void; onSave: (message: string) => void }) {
   const appId = app?.id;
   const [loaded, setLoaded] = useState<{ id: string; result: AdminResult<AdminDownloadOptions> }>();
+  const [categoryResult, setCategoryResult] = useState<AdminResult<Category[]>>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const downloadResult = loaded && loaded.id === appId ? loaded.result : undefined;
   const downloadOptions = appId ? downloadResult?.data : newDownloadOptions;
+  const categories = categoryResult?.data;
+  const canSave = Boolean(downloadOptions && categories?.length);
+
+  useEffect(() => {
+    let active = true;
+    readAdminCategories().then(
+      (result) => { if (active) setCategoryResult(result); },
+      () => { if (active) setCategoryResult({ error: 'Gagal memuat kategori. Tutup formulir dan coba lagi.' }); },
+    );
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!appId) return;
@@ -28,7 +42,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !downloadOptions) return;
+    if (busy || !canSave) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
@@ -46,7 +60,23 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         <label className="za-field za-full">Nama Aplikasi / Game<input name="name" className="za-input" required maxLength={120} defaultValue={app?.name} placeholder="Contoh: CapCut Pro Mod" /></label>
         <label className="za-field">Pengembang<input name="developer" className="za-input" required maxLength={120} defaultValue={app?.developer} placeholder="Nama pengembang" /></label>
         <label className="za-field">Jenis<select name="kind" className="za-input" defaultValue={app?.kind ?? 'app'}><option value="app">Aplikasi</option><option value="game">Game</option></select></label>
-        <label className="za-field">Kategori<input name="category" className="za-input" required maxLength={80} defaultValue={app?.category} /></label>
+        <label className="za-field">Kategori
+          {categories?.length ? (
+            <select key="ready" name="category" className="za-input" required defaultValue={categories.some(({ name }) => name === app?.category) ? app?.category : ''}>
+              <option value="" disabled>Pilih kategori</option>
+              {categories.map(({ id, name }) => <option key={id} value={name}>{name}</option>)}
+            </select>
+          ) : (
+            <select name="category" className="za-input" disabled>
+              <option>{categoryResult ? 'Kategori tidak tersedia' : 'Memuat kategori…'}</option>
+            </select>
+          )}
+          {categoryResult?.error ? (
+            <span className="za-form-error" role="alert">{categoryResult.error}</span>
+          ) : categories && !categories.length ? (
+            <span className="za-sub">Tambahkan kategori lewat menu Kategori terlebih dahulu.</span>
+          ) : !categories ? <span className="za-sr" role="status">Memuat kategori…</span> : null}
+        </label>
         <label className="za-field">Versi Build<input name="version" className="za-input za-mono" required maxLength={64} defaultValue={app?.version} placeholder="v12.4.0-mod" /></label>
         <label className="za-field">Ukuran File (MB)<input name="sizeMb" className="za-input za-mono" type="number" min="0.01" max="99999999.99" step="0.01" required defaultValue={app?.sizeMb} placeholder="85" /></label>
         <label className="za-field">Status Publikasi<select name="status" className="za-input" defaultValue={app?.status ?? 'Draft'}>{catalogStatuses.map((status) => <option key={status}>{status}</option>)}</select></label>
@@ -57,10 +87,6 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
           <>
             <label className="za-field">Link Free (SFL)<input name="freeLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.free_url ?? ''} placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari domain SFL yang diizinkan.</span></label>
             <label className="za-field">Link VIP (MediaFire)<input name="vipLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.vip_url ?? ''} placeholder="https://www.mediafire.com/…" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari MediaFire.</span></label>
-            <label className="za-field za-full">
-              <span><input type="checkbox" name="usePrivateApk" defaultChecked={downloadOptions.use_private_apk} /> Gunakan APK privat sebagai cadangan</span>
-              <span className="za-sub">Dipakai jika link untuk paket akun tidak tersedia. Atur path file lewat menu Atur Path APK.</span>
-            </label>
           </>
         )}
         <label className="za-field za-full">Sorotan<input name="highlight" className="za-input" required maxLength={250} defaultValue={app?.highlight} /></label>
@@ -79,7 +105,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         {error && <p className="za-form-error za-full" role="alert">{error}</p>}
         <div className="za-dialog-actions za-full">
           <button className="za-button za-secondary" type="button" onClick={onClose} disabled={busy}>Batal</button>
-          <button className="za-button za-primary" type="submit" disabled={busy || !downloadOptions}>{busy ? 'Menyimpan…' : 'Simpan Mod'}</button>
+          <button className="za-button za-primary" type="submit" disabled={busy || !canSave}>{busy ? 'Menyimpan…' : 'Simpan Mod'}</button>
         </div>
       </form>
     </AdminDialog>

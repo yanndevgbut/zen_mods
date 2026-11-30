@@ -3,14 +3,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
+import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, Star, UserRound, X } from 'lucide-react';
 import { saveDisplayName, submitModRequest, type ProfileResult } from '@/app/(store)/actions';
 import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { AppItem } from '@/types/app';
 import { Inbox } from './Inbox';
 import { VerifiedBadge } from './VerifiedBadge';
 
-const categories = [['Semua', Grid2X2], ['Editing', SlidersHorizontal], ['Tools', Wrench], ['Streaming', Headphones], ['Game', Gamepad2]] as const;
 const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Search]] as const;
 type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game'] as const;
@@ -159,10 +158,25 @@ function AppRow({ app, onClick }: { app: AppItem; onClick: () => void }) {
   return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><Rating value={app.rating} /> · {app.sizeMb} MB</span></span></button>;
 }
 
-export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; unavailable: boolean; account: Account | null }) {
+function findMatches(apps: AppItem[], term: string) {
+  const query = term.trim().toLocaleLowerCase('id');
+  return apps.filter((app) => [app.name, app.developer, app.category, app.highlight, ...app.features].join(' ').toLocaleLowerCase('id').includes(query));
+}
+
+function MarketplaceCard({ app, onClick }: { app: AppItem; onClick: () => void }) {
+  return <button type="button" className="store-market-card" onClick={onClick}>
+    <span className="store-market-card-main"><AppIcon app={app} size={56} /><span className="store-market-card-copy">
+      <strong>{app.name}</strong><span className="store-market-developer">{app.developer}</span>
+      <span className="store-market-card-meta">{app.rating > 0 && <Rating value={app.rating} />}{app.accessPlan === 'VIP' && <VipBadge />}</span>
+    </span></span>
+    <span className="store-market-card-footer"><span className="store-market-version">{app.version}</span><span>{app.sizeMb} MB</span></span>
+  </button>;
+}
+
+export function Storefront({ apps, unavailable, account, categoryNames }: { apps: AppItem[]; unavailable: boolean; account: Account | null; categoryNames: string[] }) {
   const [tab, setTab] = useState<Tab>('Beranda');
   const [mobileTransition, setMobileTransition] = useState<{ target: MobileTab; sequence: number } | null>(null);
-  const [category, setCategory] = useState('Semua');
+  const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [mobileQuery, setMobileQuery] = useState('');
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -170,10 +184,11 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
   const [active, setActive] = useState('');
   const [info, setInfo] = useState('');
   const live = apps.filter((app) => app.status === 'Live');
-  const extraCategories = [...new Set(live.map((app) => app.category))].filter((name) => !categories.some(([existing]) => name === existing));
-  const displayedCategories = [...categories, ...extraCategories.map((name) => [name, Layers3] as const)];
-  const filtered = live.filter((app) => (tab === 'Aplikasi' ? app.kind === 'app' : tab === 'Game' ? app.kind === 'game' : true) && (category === 'Semua' || app.category === category));
-  const findApps = (term: string) => live.filter((app) => [app.name, app.developer, app.category, app.highlight, ...app.features].join(' ').toLocaleLowerCase('id').includes(term.trim().toLocaleLowerCase('id')));
+  const displayedCategories = [...new Set([...categoryNames, ...live.map((app) => app.category)])];
+  const inTab = live.filter((app) => tab === 'Aplikasi' ? app.kind === 'app' : tab === 'Game' ? app.kind === 'game' : true);
+  const filtered = inTab.filter((app) => category === null || app.category === category);
+  const marketApps = query.trim() ? findMatches(filtered, query) : filtered;
+  const findApps = (term: string) => findMatches(live, term);
   const openPanel = useCallback((next: Panel) => {
     if (!panel && document.activeElement instanceof HTMLElement) setOpener(document.activeElement);
     setPanel(next);
@@ -188,7 +203,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
   const openSearch = (term = '') => { setMobileQuery(term); openPanel('search'); };
   const selected = live.find((app) => app.id === active);
   const openApp = useCallback((app: AppItem) => { setActive(app.id); openPanel('detail'); }, [openPanel]);
-  const selectTab = (next: Tab) => { setTab(next); setCategory('Semua'); setQuery(''); };
+  const selectTab = (next: Tab) => { setTab(next); setCategory(null); setQuery(''); };
   const selectMobileTab = (next: MobileTab) => {
     if (next !== tab) setMobileTransition((previous) => ({ target: next, sequence: (previous?.sequence ?? 0) + 1 }));
     selectTab(next);
@@ -219,9 +234,15 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
       <div className="store-top-actions"><div className="store-desktop-search"><SearchInput value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label="Buka pencarian" onClick={() => openSearch()}><Search size={20} /></button>{account && <button className="store-icon-button store-inbox-trigger" aria-label={account.unreadCount ? `Inbox, ${account.unreadCount} pesan belum dibaca` : 'Buka Inbox'} onClick={() => openPanel('inbox')}><Mail size={20} aria-hidden />{Boolean(account.unreadCount) && <span className="store-inbox-count" aria-hidden>{Math.min(account.unreadCount ?? 0, 99)}{(account.unreadCount ?? 0) > 99 ? '+' : ''}</span>}</button>}<button className="store-icon-button" aria-label="Buka profil" onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-main">
-      <h1 className="sr-only">Katalog aplikasi dan game ZEN MODS</h1>
-      {!unavailable && <div className="store-categories no-scrollbar" aria-label="Kategori katalog">{displayedCategories.map(([name, Icon]) => <button key={name} aria-pressed={category === name} onClick={() => { if ((name === 'Game' && tab === 'Aplikasi') || (name !== 'Game' && name !== 'Semua' && tab === 'Game')) setTab('Beranda'); setCategory(name); setQuery(''); }}><Icon size={15} />{name}</button>)}</div>}
-      {unavailable ? <p role="status" className="store-empty">Katalog belum dapat dimuat. Coba lagi nanti.</p> : query.trim() ? <section className="store-section"><h2>Hasil pencarian</h2>{rows(findApps(query), 'Tidak ada hasil yang cocok.')}</section> : renderCatalog()}
+      {tab === 'Aplikasi' ? <header className="store-market-head"><span className="store-market-mark"><Grid2X2 size={23} aria-hidden /></span><h1>Semua Aplikasi</h1></header> : <h1 className="sr-only">Katalog aplikasi dan game ZEN MODS</h1>}
+      {!unavailable && <div className="store-categories no-scrollbar" role="group" aria-label="Filter kategori katalog">
+        <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}><Grid2X2 size={15} aria-hidden />Semua</button>
+        {displayedCategories.map((name) => <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}><Layers3 size={15} aria-hidden />{name}</button>)}
+      </div>}
+      {unavailable ? <p role="status" className="store-empty">Katalog belum dapat dimuat. Coba lagi nanti.</p> : tab === 'Aplikasi' ? (
+        marketApps.length ? <ul className="store-market-grid" aria-label="Daftar aplikasi">{marketApps.map((app) => <li key={app.id}><MarketplaceCard app={app} onClick={() => openApp(app)} /></li>)}</ul>
+          : <p className="store-empty">{query.trim() ? 'Tidak ada aplikasi yang cocok dengan pencarian.' : 'Belum ada aplikasi dalam pilihan ini.'}</p>
+      ) : query.trim() ? <section className="store-section"><h2>Hasil pencarian</h2>{rows(findMatches(filtered, query), 'Tidak ada hasil yang cocok.')}</section> : renderCatalog()}
       <footer className="store-footer"><span>ZEN MODS</span><button onClick={() => showInfo('Kebijakan Privasi')}>Kebijakan Privasi</button></footer>
     </main>
     <nav className="store-bottom-nav" aria-label="Navigasi bawah" data-active={tab === 'Beranda' ? 'home' : tab === 'Aplikasi' ? 'apps' : undefined}>

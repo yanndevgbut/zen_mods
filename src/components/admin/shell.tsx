@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, Search, Settings, Users, X } from 'lucide-react';
+import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { catalogStatuses } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 
@@ -16,6 +16,7 @@ const CatalogEditor = dynamic(() => import('./catalog-editor').then((module) => 
 const links = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/catalog', label: 'Katalog Mod', icon: Box },
+  { href: '/admin/categories', label: 'Kategori', icon: Tags },
   { href: '/admin/requests', label: 'Antrean Request', icon: MessageSquare },
   { href: '/admin/users', label: 'Pengguna', icon: Users },
   { href: '/admin/messages', label: 'Pesan', icon: Mail },
@@ -151,10 +152,10 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
             <button className="za-icon-button za-sidebar-close" ref={closeButton} onClick={closeMenu} aria-label="Tutup menu"><X size={17} /></button>
           </div>
           <nav className="za-nav" aria-label="Navigasi admin">
-            {links.map(({ href, icon: Icon, label }, index) => (
+            {links.map(({ href, icon: Icon, label }) => (
               <div key={href}>
-                {index === 0 && <p className="za-nav-label">Utama</p>}
-                {index === 3 && <p className="za-nav-label">Sistem</p>}
+                {href === '/admin' && <p className="za-nav-label">Utama</p>}
+                {href === '/admin/users' && <p className="za-nav-label">Sistem</p>}
                 <Link href={href} prefetch={false} className="za-nav-link" aria-current={section.href === href ? 'page' : undefined} onNavigate={() => setMenu(false)}>
                   <Icon size={18} aria-hidden="true" /><span>{label}</span><AdminLinkPending />
                 </Link>
