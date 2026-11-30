@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Menu, MessageSquare, Plus, Search, Settings, Users, X } from 'lucide-react';
+import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, Search, Settings, Users, X } from 'lucide-react';
 import { catalogStatuses } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 
@@ -18,6 +18,7 @@ const links = [
   { href: '/admin/catalog', label: 'Katalog Mod', icon: Box },
   { href: '/admin/requests', label: 'Antrean Request', icon: MessageSquare },
   { href: '/admin/users', label: 'Pengguna', icon: Users },
+  { href: '/admin/messages', label: 'Pesan', icon: Mail },
   { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
 ] as const;
 

@@ -76,6 +76,7 @@ type ProfileRelationship<Name extends string, Column extends string> = [{
 export type Database = {
   public: {
     Tables: {
+      inbox_messages: Table<{ id: string; recipient_id: string; title: string; body: string; sent_at: string; read_at: string | null }, { recipient_id: string; title: string; body: string }>;
       apps: Table<App, WithDefaults<App, 'id' | 'owner_id' | 'rating' | 'features' | 'status' | 'featured' | 'editor' | 'popular' | 'access_plan' | 'created_at'>,
         ProfileRelationship<'apps_owner_id_fkey', 'owner_id'>>;
       profiles: Table<Profile, WithDefaults<Profile, 'display_name' | 'avatar_url' | 'role' | 'plan' | 'points' | 'created_at'>>;
@@ -89,6 +90,8 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      send_inbox_message: { Args: { target_user_id: string; message_title: string; message_body: string }; Returns: string };
+      mark_inbox_message_read: { Args: { message_id: string }; Returns: string | null };
       list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null })[] };
       set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
       save_catalog_app: { Args: { target_app_id: string | null; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean }; Returns: string | null };

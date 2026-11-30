@@ -3,17 +3,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, MessageSquare, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
+import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Grid2X2, Headphones, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, SlidersHorizontal, Star, UserRound, Wrench, X } from 'lucide-react';
 import { saveDisplayName, submitModRequest, type ProfileResult } from '@/app/(store)/actions';
 import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { AppItem } from '@/types/app';
+import { Inbox } from './Inbox';
+import { VerifiedBadge } from './VerifiedBadge';
 
 const categories = [['Semua', Grid2X2], ['Editing', SlidersHorizontal], ['Tools', Wrench], ['Streaming', Headphones], ['Game', Gamepad2]] as const;
 const mobileNav = [['Beranda', House], ['Aplikasi', Grid2X2], ['Telusuri', Search]] as const;
 type MobileTab = Exclude<typeof mobileNav[number][0], 'Telusuri'>;
 const desktopNav = ['Beranda', 'Aplikasi', 'Game'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'detail' | 'search' | 'profile' | 'account' | 'request' | 'info';
+type Panel = 'detail' | 'search' | 'profile' | 'account' | 'request' | 'inbox' | 'info';
 type Account = NonNullable<Awaited<ReturnType<typeof getStoreAccount>>>;
 
 function AccountAvatar({ account, size = 30 }: { account: Account | null; size?: number }) {
@@ -30,7 +32,7 @@ function ManageAccount({ account, back }: { account: Account; back: () => void }
   return <>
     <button type="button" className="store-account-back" onClick={back}><ChevronLeft size={18} aria-hidden /> Kembali ke profil</button>
     <h2>Kelola Akun</h2>
-    <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong>{account.name}</strong><p>{account.email}</p></div></div>
+    <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge />}</strong><p>{account.email}</p></div></div>
     <form action={save} className="store-account-form">
       <label>Username <input name="displayName" value={name} onChange={(event) => setName(event.target.value)} autoComplete="nickname" maxLength={100} required /></label>
       <p>Nama tampilan di ZEN MODS. Tidak mengubah akun Google.</p>
@@ -214,7 +216,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
     <header className="store-header"><div className="store-wrap store-topbar">
       <button className="store-brand" onClick={() => selectTab('Beranda')}><Image src="/zen.svg" alt="" width={32} height={32} unoptimized /> ZEN MODS</button>
       <nav className="store-desktop-nav" aria-label="Navigasi utama">{desktopNav.map((name) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => selectTab(name)}>{name}</button>)}</nav>
-      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label="Buka pencarian" onClick={() => openSearch()}><Search size={20} /></button><button className="store-icon-button" aria-label="Buka profil" onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
+      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label="Buka pencarian" onClick={() => openSearch()}><Search size={20} /></button>{account && <button className="store-icon-button store-inbox-trigger" aria-label={account.unreadCount ? `Inbox, ${account.unreadCount} pesan belum dibaca` : 'Buka Inbox'} onClick={() => openPanel('inbox')}><Mail size={20} aria-hidden />{Boolean(account.unreadCount) && <span className="store-inbox-count" aria-hidden>{Math.min(account.unreadCount ?? 0, 99)}{(account.unreadCount ?? 0) > 99 ? '+' : ''}</span>}</button>}<button className="store-icon-button" aria-label="Buka profil" onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-main">
       <h1 className="sr-only">Katalog aplikasi dan game ZEN MODS</h1>
@@ -238,7 +240,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
         </button>
       ))}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : panel === 'request' ? 'Request Mod' : info} close={closePanel}>
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : panel === 'request' ? 'Request Mod' : panel === 'inbox' ? 'Inbox' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
         {selected.accessPlan === 'VIP' && <VipBadge />}
@@ -250,7 +252,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
       {panel === 'profile' && <>
         <h2>Akun ZEN MODS</h2>
         {account ? <>
-          <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong>{account.name}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
+          <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge />}</strong><p>{account.email} · Paket {account.plan}</p></div></div>
           <div className="store-profile-group"><button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> Kelola Akun</button><button type="button" onClick={() => openPanel('request')}><MessageSquare size={18} aria-hidden /> Request Mod</button></div>
           {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>Dashboard VIP</strong><span>Paket aktif dan aplikasi khusus VIP</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> Keluar</button></form>
@@ -259,6 +261,7 @@ export function Storefront({ apps, unavailable, account }: { apps: AppItem[]; un
       </>}
       {panel === 'account' && account && <ManageAccount account={account} back={() => openPanel('profile')} />}
       {panel === 'request' && account && <RequestMod back={() => openPanel('profile')} />}
+      {panel === 'inbox' && account && <Inbox />}
       {panel === 'info' && <><h2>{info}</h2><p>Jika masuk dengan Google, ZEN MODS menggunakan identitas akun untuk autentikasi dan menyimpan profil di Supabase. Katalog bisa dibuka tanpa masuk.</p></>}
     </Dialog>}
   </div>;

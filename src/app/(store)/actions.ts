@@ -48,3 +48,35 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   if (error) return { status: 'error', message: 'Request gagal dikirim. Coba lagi.' };
   return { status: 'saved', message: 'Request dikirim dan menunggu tinjauan admin.' };
 }
+
+async function inboxAccount() {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return error || !user ? null : { supabase, id: user.id };
+}
+
+export async function loadInbox(page: number) {
+  if (!Number.isInteger(page) || page < 1 || page > 10000) return { error: true } as const;
+  const account = await inboxAccount();
+  if (!account) return { error: true } as const;
+  const start = (page - 1) * 25;
+  const { data, error } = await account.supabase.from('inbox_messages').select('id, title, sent_at, read_at')
+    .eq('recipient_id', account.id).order('sent_at', { ascending: false }).order('id', { ascending: false }).range(start, start + 25);
+  if (error || !data) return { error: true } as const;
+  return { messages: data.slice(0, 25), hasNext: page < 10000 && data.length > 25 };
+}
+
+export async function openInboxMessage(id: string) {
+  if (typeof id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return null;
+  const account = await inboxAccount();
+  if (!account) return null;
+  const { data, error } = await account.supabase.from('inbox_messages').select('id, title, body, sent_at, read_at')
+    .eq('recipient_id', account.id).eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  if (data.read_at) return data;
+  const marked = await account.supabase.rpc('mark_inbox_message_read', { message_id: id });
+  if (marked.error || !marked.data) return null;
+  revalidatePath('/');
+  return { ...data, read_at: marked.data };
+}

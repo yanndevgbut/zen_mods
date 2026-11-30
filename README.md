@@ -45,6 +45,10 @@ Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan 
 - Server memilih link berdasarkan paket akun. Akun Free tidak menerima link VIP, dan tidak bisa mengunduh aplikasi khusus VIP. Link kosong atau tidak valid menghasilkan **Unduhan belum tersedia**, kecuali fallback APK privat diaktifkan dan tersedia. Aplikasi lama yang belum punya konfigurasi link tetap memakai APK privat yang sudah ditautkan.
 - Link publik dari penyedia eksternal dapat dibagikan setelah pengguna menerimanya. Gunakan APK privat jika akses file perlu benar-benar dibatasi.
 
+## Inbox
+
+Super Admin mengirim pesan ke satu akun lewat **Admin → Pesan**. Pengguna membuka **Inbox** di sebelah kiri foto profil. Pesan ditandai dibaca saat dibuka. Jumlah belum dibaca diperbarui saat halaman dimuat ulang atau setelah membuka pesan; belum ada notifikasi real-time atau balasan.
+
 ```bash
 npm run lint
 npm run typecheck
