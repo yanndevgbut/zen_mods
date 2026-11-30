@@ -5,4 +5,4 @@ export function proxy(request: NextRequest) {
   return updateSession(request);
 }
 
-export const config = { matcher: ['/', '/admin/:path*', '/login', '/vip', '/download/:path*'] };
+export const config = { matcher: ['/', '/admin/:path*', '/auth/admin-mfa', '/login', '/vip', '/download/:path*'] };

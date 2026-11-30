@@ -166,7 +166,7 @@ function SearchInput({ value, onChange, onEnter }: { value: string; onChange: (v
   return <label className="store-search"><Search size={18} aria-hidden /><input type="search" aria-label="Cari aplikasi atau game" placeholder="Cari aplikasi atau game" value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onEnter?.(); }} /></label>;
 }
 function AppRow({ app, rating, onClick }: { app: AppItem; rating?: ModRatingSummary; onClick: () => void }) {
-  return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta">{rating?.average != null && <><RatingStars rating={rating} /> · </>}{app.sizeMb} MB</span></span></button>;
+  return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><RatingStars rating={rating} /> <span>· {app.sizeMb} MB</span></span></span></button>;
 }
 
 function findMatches(apps: AppItem[], term: string) {
@@ -232,10 +232,10 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
     {!!featured.length && <Rail title="Sorotan katalog" mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
-      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} label={app.highlight} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span>{ratings[app.id]?.average != null && <> · <RatingStars rating={ratings[app.id]} /></>}</span></div>{download(app)}</div>
+      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} label={app.highlight} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars rating={ratings[app.id]} /></span></div>{download(app)}</div>
     </article>)}</Rail>}
     <Rail title="Jelajahi katalog" mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div>)}</Rail>
-    {!!editor.length && <Rail title="Pilihan Editor" mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta">{app.category}{ratings[app.id]?.average != null && <> · <RatingStars rating={ratings[app.id]} /></>}</span></span></span></button>)}</Rail>}
+    {!!editor.length && <Rail title="Pilihan Editor" mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars rating={ratings[app.id]} /></span></span></span></button>)}</Rail>}
     {!!popular.length && <Rail title="Game & Aplikasi Populer" mode="popular" controls>{popular.map((app) => <button key={app.id} className="store-popular" onClick={() => openApp(app)}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<RatingStars rating={ratings[app.id]} /></button>)}</Rail>}
   </> : <p className="store-empty">Belum ada aplikasi atau game dalam kategori ini.</p>;
   return <div className="store-shell">
@@ -277,7 +277,7 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
         <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
         {selected.accessPlan === 'VIP' && <VipBadge />}
         {download(selected, true)}
-        <dl className="store-metrics"><div><dt>Ukuran</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>Kategori</dt><dd>{selected.category}</dd></div></dl>
+        <dl className="store-metrics"><div><dt>Rating</dt><dd><RatingStars rating={ratings[selected.id]} /></dd></div><div><dt>Ukuran</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>Kategori</dt><dd>{selected.category}</dd></div></dl>
         <ModRating key={selected.id} appId={selected.id} rating={ratings[selected.id]} signedIn={!!account} />
         <h3>Fitur modifikasi</h3><ul className="store-features">{selected.features.map((feature, index) => <li key={`${feature}-${index}`}><Check size={17} />{feature}</li>)}</ul><h3>Tentang aplikasi</h3><p className="store-description">{selected.description}</p>
       </> : <p>Mod ini tidak tersedia di katalog.</p>)}

@@ -64,7 +64,8 @@
 .store-hero-name, .store-app-row-copy { display: grid; gap: 2px; min-width: 0; flex: 1; text-align: start; }
 .store-hero-name strong, .store-app-row-copy strong, .store-popular strong { text-align: start; font-size: .9rem; font-weight: 700; }
 .store-meta { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: .74rem; min-width: 0; }
-.store-rating { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.store-rating { display: inline-flex; align-items: center; gap: 3px; }
+.store-rating svg { flex: none; }
 .store-rating svg { color: var(--star); }
 .store-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .store-download { min-height: 44px; background: var(--accent); color: var(--bg-base); padding: 0 12px; border-radius: var(--radius-pill); font-weight: 800; font-size: .81rem; transition: background .2s, transform .2s var(--ease-spring); flex: none; }
@@ -143,7 +144,7 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-detail-head > div, .store-account > div:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .store-detail-head small { color: var(--accent-text); }
 .store-bookmark[aria-pressed='true'] { color: var(--accent-text); }
-.store-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; border-block: 1px solid var(--border); padding-block: 10px; text-align: center; }
+.store-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; border-block: 1px solid var(--border); padding-block: 10px; text-align: center; }
 .store-metrics dt { color: var(--text-secondary); font-size: .74rem; }
 .store-metrics dd { font-weight: 800; font-size: .84rem; overflow-wrap: anywhere; }
 .store-features { display: grid; gap: 6px; }

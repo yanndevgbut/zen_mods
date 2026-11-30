@@ -12,7 +12,7 @@ const number = new Intl.NumberFormat('id-ID');
 const decimal = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function RatingStars({ rating }: { rating?: ModRatingSummary }) {
-  if (rating?.average == null) return null;
+  if (rating?.average == null) return <span className="store-rating"><Star size={12} aria-hidden /> {rating ? 'Belum ada rating' : 'Rating tidak tersedia'}</span>;
   const formatted = decimal.format(rating.average);
   return <span className="store-rating" aria-label={`Rating ${formatted} dari 5, ${number.format(rating.count)} penilaian`}>
     <Star size={12} fill="currentColor" aria-hidden /> {formatted}

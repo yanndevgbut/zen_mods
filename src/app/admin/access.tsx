@@ -3,7 +3,8 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
-export const getAdminAccess = cache(async (readOnly = true) => {
+// Role-only access is for MFA enrollment and verification, not admin data or mutations.
+export const getAdminIdentity = cache(async (readOnly = true) => {
   const supabase = await createClient({ readOnly });
   if (!supabase) return { ok: false, unavailable: true } as const;
 
@@ -20,7 +21,16 @@ export const getAdminAccess = cache(async (readOnly = true) => {
   if (error) return { ok: false, unavailable: true } as const;
   if (profile?.role !== 'Super Admin') return { ok: false, unavailable: false } as const;
 
-  return { ok: true, supabase, name: profile.display_name || user.email || 'Super Admin' } as const;
+  return { ok: true, supabase, user, name: profile.display_name || user.email || 'Super Admin' } as const;
+});
+
+export const getAdminAccess = cache(async (readOnly = true) => {
+  const access = await getAdminIdentity(readOnly);
+  if (!access.ok) return access;
+  const { data, error } = await access.supabase.auth.getClaims();
+  if (error || !data || data.claims.sub !== access.user.id) return { ok: false, unavailable: true } as const;
+  if (data.claims.aal !== 'aal2') redirect('/auth/admin-mfa');
+  return access;
 });
 
 export function AdminAccessMessage({ unavailable }: { unavailable: boolean }) {
