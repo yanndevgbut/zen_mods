@@ -18,6 +18,10 @@ export async function saveModRating(appId: string, _previous: RatingResult, fiel
   if (authError || !user || user.is_anonymous) return { status: 'error', message: 'Masuk untuk memberi rating.' };
 
   const { error } = await supabase.rpc('rate_mod', { target_app_id: appId, new_score: Number(score) });
+  if (error?.code === '23505') {
+    revalidatePath('/');
+    return { status: 'error', message: 'Anda sudah memberi rating untuk mod ini.' };
+  }
   if (error) return { status: 'error', message: 'Rating gagal disimpan. Coba lagi.' };
 
   revalidatePath('/');

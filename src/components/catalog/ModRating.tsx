@@ -23,14 +23,20 @@ export function ModRating({ appId, rating, signedIn }: { appId: string; rating?:
   const titleId = useId();
   const [result, submit, pending] = useActionState<RatingResult, FormData>(saveModRating.bind(null, appId), { status: 'idle', message: '' });
   const [choice, setChoice] = useState<number | null>(null);
-  const value = choice ?? rating?.own ?? 0;
+  const value = choice ?? 0;
+  const submittedScore = rating?.own ?? (result.status === 'saved' ? choice : null);
   return <section className={styles.section} aria-labelledby={titleId}>
     <h3 id={titleId}>Rating Mod</h3>
     {!rating ? <p>Rating belum dapat dimuat.</p> : <>
       <p>{rating.average == null ? 'Belum ada rating' : <strong>{decimal.format(rating.average)} dari 5</strong>} · {number.format(rating.count)} penilaian</p>
-      {signedIn ? <form action={submit} className={styles.form}>
+      {submittedScore != null ? <>
+        <div className={styles.stars} aria-label={`Rating Anda: ${submittedScore} dari 5`} role="img">
+          {scores.map((score) => <span key={score} className={styles.savedStar} data-filled={score <= submittedScore}><Star size={22} fill={score <= submittedScore ? 'currentColor' : 'none'} aria-hidden /></span>)}
+        </div>
+        <p role="status">Rating Anda: {submittedScore} dari 5. Rating tidak bisa diubah.</p>
+      </> : signedIn ? <form action={submit} className={styles.form}>
         <fieldset disabled={pending}>
-          <legend>{rating.own == null ? 'Beri rating' : `Rating Anda: ${rating.own} dari 5`}</legend>
+          <legend>Beri rating</legend>
           <div className={styles.stars}>{scores.map((score) => <label key={score}>
             <input className="sr-only" type="radio" name="score" value={score} checked={score === value} onChange={() => setChoice(score)} required />
             <span className={styles.star} data-filled={score <= value}>
@@ -39,7 +45,7 @@ export function ModRating({ appId, rating, signedIn }: { appId: string; rating?:
             </span>
           </label>)}</div>
         </fieldset>
-        <button type="submit" className="store-download" disabled={pending || !value}>{pending ? 'Menyimpan…' : rating.own == null ? 'Simpan rating' : 'Ubah rating'}</button>
+        <button type="submit" className="store-download" disabled={pending || !value}>{pending ? 'Menyimpan…' : 'Simpan rating'}</button>
         {result.message && <p className={styles.message} role={result.status === 'error' ? 'alert' : 'status'}>{result.message}</p>}
       </form> : <Link className={styles.login} href="/login">Masuk untuk memberi rating</Link>}
     </>}

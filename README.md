@@ -34,7 +34,7 @@ where id = '<id-pengguna-yang-terverifikasi>'::uuid;
 
 Admin masuk dengan Google, lalu membuka `/admin` untuk mendaftarkan authenticator TOTP atau memasukkan kode enam digit yang berubah otomatis. Jika tidak bisa memindai QR, buka opsi **Gunakan kunci penyiapan**, lalu tambahkan kunci sebagai akun berbasis waktu di aplikasi authenticator. Jangan bagikan QR, kunci penyiapan, atau kode. Tidak ada PIN statis yang disimpan di aplikasi.
 
-Untuk rollout, pastikan TOTP tersedia di Supabase Auth dan akun Super Admin memiliki faktor terverifikasi sebelum menerapkan `20261201004000_admin_mfa.sql`. Jika belum ada faktor, deploy antarmuka MFA terlebih dahulu, selesaikan pendaftaran, lalu aktifkan migrasi. Migrasi mewajibkan sesi `aal2` di RLS dan RPC admin, termasuk pengubahan paket. Jika perangkat hilang, pulihkan faktor lewat administrator Supabase setelah memverifikasi identitas pemilik; jangan melonggarkan aturan database.
+Untuk rollout, pastikan TOTP tersedia di Supabase Auth dan akun Super Admin memiliki faktor terverifikasi sebelum menerapkan `20261201064525_admin_mfa.sql`. Jika belum ada faktor, deploy antarmuka MFA terlebih dahulu, selesaikan pendaftaran, lalu aktifkan migrasi. Migrasi mewajibkan sesi `aal2` di RLS dan RPC admin, termasuk pengubahan paket. Jika perangkat hilang, pulihkan faktor lewat administrator Supabase setelah memverifikasi identitas pemilik; jangan melonggarkan aturan database.
 
 Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan yang belum punya backend tidak disimulasikan.
 
@@ -49,7 +49,7 @@ Turnstile melindungi formulir ZEN MODS; pengaturan ini tidak mengaktifkan CAPTCH
 
 ## Rating mod
 
-Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login dapat memberikan atau mengubah satu rating 1–5 bintang per mod lewat bagian **Rating Mod**. Data rating per akun tidak dipublikasikan.
+Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login dapat memberikan satu rating 1–5 bintang per mod lewat bagian **Rating Mod**. Rating yang sudah dikirim tidak bisa diubah. Data rating per akun tidak dipublikasikan.
 
 ## Paket Free dan VIP
 
