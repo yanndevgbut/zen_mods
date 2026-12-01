@@ -10,7 +10,7 @@ type Widget = {
 
 const getWidget = () => (window as Window & { turnstile?: Widget }).turnstile;
 
-export function Turnstile({ siteKey, action, resetKey = 0, onToken }: { siteKey: string; action: 'google_login' | 'mod_request'; resetKey?: number; onToken: (token: string) => void }) {
+export function Turnstile({ siteKey, action, resetKey = 0, onToken }: { siteKey: string; action: 'google_login' | 'admin_google_login' | 'mod_request'; resetKey?: number; onToken: (token: string) => void }) {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);

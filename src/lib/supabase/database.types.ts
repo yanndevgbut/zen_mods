@@ -73,6 +73,8 @@ type ProfileRelationship<Name extends string, Column extends string> = [{
   referencedColumns: ['id'];
 }];
 
+export type MaintenanceSettings = { enabled: boolean; title: string; message: string; eta: string | null };
+
 export type Database = {
   public: {
     Tables: {
@@ -91,14 +93,20 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      get_maintenance_status: { Args: Record<never, never>; Returns: MaintenanceSettings[] };
+      set_maintenance_settings: { Args: { maintenance_enabled: boolean | null; maintenance_title: string | null; maintenance_message: string | null; maintenance_eta: string | null }; Returns: boolean };
       get_mod_ratings: { Args: { app_ids: string[] }; Returns: { app_id: string; average_score: number; vote_count: number; own_score: number | null }[] };
       rate_mod: { Args: { target_app_id: string; new_score: number }; Returns: undefined };
       send_inbox_message: { Args: { target_user_id: string; message_title: string; message_body: string }; Returns: string };
       mark_inbox_message_read: { Args: { message_id: string }; Returns: string | null };
-      list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null })[] };
+      list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null; banned: boolean; moderation_protected: boolean })[] };
+      get_active_account_session: { Args: { expected_user_id: string }; Returns: string | null };
+      moderate_auth_user: { Args: { target_user_id: string; moderation_action: 'ban' | 'unban' | 'delete'; moderation_reason: string; delete_confirmation: string | null }; Returns: 'applied' | 'protected' | 'not_found' | 'unchanged' | 'owns_storage' };
+      submit_store_request: { Args: { caller_id: string; caller_session_id: string; app_name: string; app_url: string; mod_details: string; note: string }; Returns: undefined };
       set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
-      save_catalog_app: { Args: { target_app_id: string | null; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean | null }; Returns: string | null };
-      resolve_app_download: { Args: { app_slug: string; caller_id: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };
+      save_catalog_app: { Args: { target_app_id: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean | null }; Returns: string | null };
+      create_catalog_app: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null }; Returns: 'saved' | 'expired' | 'reused' | 'invalid_category' | 'failed' };
+      resolve_app_download: { Args: { app_slug: string; caller_id: string; caller_session_id: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };
     };
     Enums: {
       app_kind: AppKind;

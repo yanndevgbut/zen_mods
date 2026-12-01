@@ -1,8 +1,10 @@
 'use server';
 
+import { createHmac } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
 import { normalizeDownloadLink } from '@/lib/download-links';
+import { createBackendClient } from '@/lib/supabase/backend';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
 import { getAdminAccess } from './access';
@@ -48,31 +50,79 @@ function parseApp(fields: FormData) {
     featured: fields.has('featured'), editor: fields.has('editor'), popular: fields.has('popular') } satisfies Omit<AppInsert, 'slug'>;
 }
 
-export async function saveAdminApp(id: string | null, fields: FormData): Promise<AdminMutation> {
-  const access = await getAdminAccess(false);
-  if (!access.ok) return inaccessible;
-  if (id !== null && !validId(id)) return unchanged;
+const invalidCategory = { ok: false, error: 'Kategori tidak tersedia. Kembali ke formulir dan pilih kategori lain.' } as const;
+
+function parseCatalogSave(fields: FormData) {
   const app = parseApp(fields);
-  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' };
+  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' } as const;
   let freeLink: string | null;
   let vipLink: string | null;
   try { freeLink = normalizeDownloadLink(String(fields.get('freeLink') ?? ''), 'Free'); }
-  catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' }; }
+  catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' } as const; }
   try { vipLink = normalizeDownloadLink(String(fields.get('vipLink') ?? ''), 'VIP'); }
-  catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' }; }
+  catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' } as const; }
+  return { ok: true, app, freeLink, vipLink } as const;
+}
 
-  const appFields = id === null ? {
-    ...app,
-    slug: app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod',
-  } : app;
-  const args = { target_app_id: id, app_fields: appFields, free_link: freeLink, vip_link: vipLink, use_private_apk: null };
-  let { data, error } = await access.supabase.rpc('save_catalog_app', args);
-  if (id === null && error?.code === '23505' && 'slug' in appFields) {
-    ({ data, error } = await access.supabase.rpc('save_catalog_app', { ...args, app_fields: { ...appFields, slug: `${appFields.slug}-${crypto.randomUUID().slice(0, 8)}` } }));
-  }
-  if (error?.code === '23503') return { ok: false, error: 'Kategori tidak tersedia. Buka ulang formulir dan pilih kategori lain.' };
-  if (error || (id === null && !data)) return { ok: false, error: mutationFailure };
+export async function saveAdminApp(id: string, fields: FormData): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id)) return unchanged;
+  const parsed = parseCatalogSave(fields);
+  if (!parsed.ok) return parsed;
+  const { data, error } = await access.supabase.rpc('save_catalog_app', {
+    target_app_id: id, app_fields: parsed.app, free_link: parsed.freeLink, vip_link: parsed.vipLink, use_private_apk: null,
+  });
+  if (error?.code === '23503') return invalidCategory;
+  if (error) return { ok: false, error: mutationFailure };
   return data ? saved(true) : unchanged;
+}
+
+export type AdminCatalogFactor = { id: string; name: string };
+
+export async function readAdminCatalogFactors(): Promise<AdminResult<AdminCatalogFactor[]>> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return { error: inaccessible.error };
+  const factors = access.user.factors?.filter(({ factor_type, status }) => factor_type === 'totp' && status === 'verified') ?? [];
+  return { data: factors.map(({ id, friendly_name }, index) => ({ id, name: friendly_name || `Authenticator ${index + 1}` })) };
+}
+
+export async function createAdminApp(fields: FormData, verification: FormData): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  const parsed = parseCatalogSave(fields);
+  if (!parsed.ok) return parsed;
+  const code = verification.get('code');
+  const factorId = verification.get('factorId');
+  if (typeof code !== 'string' || code.length !== 6 || /[^0-9]/.test(code)) return { ok: false, error: 'Masukkan enam digit dari aplikasi authenticator.' };
+  if (typeof factorId !== 'string' || !validId(factorId) || !access.user.factors?.some((factor) =>
+    factor.id === factorId && factor.factor_type === 'totp' && factor.status === 'verified')) {
+    return { ok: false, error: 'Pilih authenticator yang sudah terdaftar.' };
+  }
+
+  const backend = createBackendClient();
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!backend || !secret) return { ok: false, error: mutationFailure };
+  const slug = parsed.app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
+  // Scoped to this actor and operation. Keep raw codes out of the DB and logs.
+  const codeTag = createHmac('sha256', secret).update(`catalog-create:v1:${access.user.id}:${code}`).digest('hex');
+  const challengeStartedAt = new Date().toISOString();
+  const { data, error } = await access.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  const expired = { ok: false, error: 'Kode tidak cocok atau sudah kedaluwarsa. Tunggu kode baru lalu coba lagi.' } as const;
+  if (error || data?.user?.id !== access.user.id) return expired;
+  const { data: verified, error: claimsError } = await access.supabase.auth.getClaims(data.access_token);
+  const sessionId = verified?.claims.session_id;
+  if (claimsError || verified?.claims.sub !== access.user.id || verified.claims.aal !== 'aal2' || typeof sessionId !== 'string' || !validId(sessionId)) return inaccessible;
+
+  const result = await backend.rpc('create_catalog_app', {
+    actor_id: access.user.id, actor_session_id: sessionId, code_tag: codeTag, challenge_started_at: challengeStartedAt,
+    app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink,
+  });
+  if (result.error) return { ok: false, error: mutationFailure };
+  if (result.data === 'expired') return expired;
+  if (result.data === 'reused') return { ok: false, error: 'Kode sudah digunakan untuk penyimpanan. Tunggu kode baru lalu coba lagi.' };
+  if (result.data === 'invalid_category') return invalidCategory;
+  return result.data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 
 export async function readAdminDownloadOptions(id: string): Promise<AdminResult<AdminDownloadOptions>> {

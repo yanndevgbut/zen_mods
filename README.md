@@ -47,6 +47,22 @@ Katalog publik hanya menampilkan entri `Live`. Statistik unduhan dan pengaturan 
 
 Turnstile melindungi formulir ZEN MODS; pengaturan ini tidak mengaktifkan CAPTCHA pada API Auth Supabase. Untuk pengembangan `http://localhost:3000`, kedua variabel Turnstile bisa dikosongkan. Request Mod tetap memerlukan Supabase server key lokal.
 
+## Mode pemeliharaan dan moderasi akun
+
+Di **Admin → Pengaturan**, aktifkan atau matikan mode pemeliharaan. Buka konfigurasi untuk mengubah judul, pesan, dan perkiraan selesai. Saat aktif, situs publik menampilkan pemberitahuan pemeliharaan dan tidak menerbitkan link unduhan baru. URL eksternal atau signed URL yang sudah diterbitkan tidak bisa ditarik kembali oleh mode ini. Jalur pemulihan `/auth/admin-login` tetap tersedia untuk Super Admin dengan Google, Turnstile, dan MFA.
+
+Di **Admin → Pengguna**, Super Admin dapat memblokir akun sampai ban dicabut atau menghapus akun secara permanen. Hapus akun juga menghapus data terkait sesuai relasi database, termasuk rating, Request Mod, dan pesan Inbox. Unduhan eksternal yang sudah dibagikan tidak ikut dicabut.
+
+Pembuatan mod baru meminta kode authenticator untuk setiap penyimpanan. Edit mod yang sudah ada tetap memakai sesi MFA Super Admin.
+
+Terapkan migrasi `maintenance_mode`, `user_moderation`, lalu `catalog_creation_mfa` sebelum mengalihkan trafik ke deploy baru. Tanpa RPC status pemeliharaan, deploy baru menolak akses publik untuk menjaga mode pemeliharaan. Setelah migrasi pembuatan mod aktif, deploy lama tidak bisa menambah mod lewat RPC lama.
+
+Uji rilis di staging dengan akun uji:
+
+1. Nyalakan mode pemeliharaan. Pastikan beranda, login publik, dan unduhan mengembalikan `503`, termasuk untuk akun dengan sesi lama. Verifikasi Super Admin masih bisa membuka pengaturan dan mematikan mode.
+2. Blokir akun biasa yang sudah login. Pastikan sesi lama tidak bisa mengunduh atau mengubah data akun, login ulang ditolak, dan cabut ban memulihkan akses. Uji penghapusan dengan akun uji terpisah; jangan gunakan akun produksi.
+3. Coba tambah mod dengan kode MFA salah, lalu kode valid. Pastikan hanya percobaan valid yang membuat entri, dan edit entri biasa tetap berfungsi.
+
 ## Rating mod
 
 Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login dapat memberikan satu rating 1–5 bintang per mod lewat bagian **Rating Mod**. Rating yang sudah dikirim tidak bisa diubah. Data rating per akun tidak dipublikasikan.

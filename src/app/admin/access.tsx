@@ -13,7 +13,7 @@ export const getAdminIdentity = cache(async (readOnly = true) => {
     if (authError?.name === 'AuthRetryableFetchError' || (authError?.status ?? 0) >= 500) {
       return { ok: false, unavailable: true } as const;
     }
-    redirect('/login?next=/admin');
+    redirect('/auth/admin-login');
   }
   if (authError) return { ok: false, unavailable: true } as const;
 

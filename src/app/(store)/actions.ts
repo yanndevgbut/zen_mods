@@ -3,14 +3,17 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { configuredAuthOrigin } from '@/lib/supabase/auth';
+import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { createBackendClient } from '@/lib/supabase/backend';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { normalizeRequestLink } from '@/lib/request-link';
 import { createClient } from '@/lib/supabase/server';
+import { getMaintenanceStatus } from '@/lib/maintenance';
 
 export type ProfileResult = { status: 'idle' | 'error' | 'saved'; message: string };
 
 export async function saveDisplayName(_previous: ProfileResult, fields: FormData): Promise<ProfileResult> {
+  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: 'ZEN MODS sedang dalam pemeliharaan.' };
   const value = fields.get('displayName');
   const name = typeof value === 'string' ? value.trim() : '';
   if (!name || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name)) {
@@ -20,7 +23,7 @@ export async function saveDisplayName(_previous: ProfileResult, fields: FormData
   const supabase = await createClient();
   if (!supabase) return { status: 'error', message: 'Layanan akun belum tersedia.' };
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return { status: 'error', message: 'Masuk kembali untuk menyimpan perubahan.' };
+  if (authError || !user || (await checkAccountStatus(supabase, user.id)).status !== 'active') return { status: 'error', message: 'Sesi belum dapat diverifikasi. Masuk kembali atau coba lagi nanti.' };
 
   const { data, error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id).select('id').maybeSingle();
   if (error || !data) return { status: 'error', message: 'Nama tampilan gagal disimpan. Coba lagi.' };
@@ -30,6 +33,7 @@ export async function saveDisplayName(_previous: ProfileResult, fields: FormData
 }
 
 export async function submitModRequest(_previous: ProfileResult, fields: FormData): Promise<ProfileResult> {
+  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: 'ZEN MODS sedang dalam pemeliharaan.' };
   const text = (key: string) => {
     const value = fields.get(key);
     return typeof value === 'string' ? value.trim() : '';
@@ -48,6 +52,9 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user || user.is_anonymous) return { status: 'error', message: 'Masuk kembali untuk mengirim request.' };
 
+  const account = await checkAccountStatus(supabase, user.id);
+  if (account.status !== 'active') return { status: 'error', message: 'Sesi belum dapat diverifikasi. Masuk kembali atau coba lagi nanti.' };
+
   const origin = (await headers()).get('origin');
   const expectedOrigin = configuredAuthOrigin(origin);
   if (origin !== expectedOrigin || !await verifyTurnstile(fields.get('cf-turnstile-response'), 'mod_request', new URL(expectedOrigin).hostname)) {
@@ -55,16 +62,17 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   }
   const backend = createBackendClient();
   if (!backend) return { status: 'error', message: 'Layanan request belum tersedia.' };
-  const { error } = await backend.from('requests').insert({ requester_id: user.id, app_name, app_url, mod_details, note, kind: 'mod' });
+  const { error } = await backend.rpc('submit_store_request', { caller_id: user.id, caller_session_id: account.sessionId, app_name, app_url, mod_details, note });
   if (error) return { status: 'error', message: 'Request gagal dikirim. Coba lagi.' };
   return { status: 'saved', message: 'Request dikirim dan menunggu tinjauan admin.' };
 }
 
 async function inboxAccount() {
+  if ((await getMaintenanceStatus()).enabled) return null;
   const supabase = await createClient();
   if (!supabase) return null;
   const { data: { user }, error } = await supabase.auth.getUser();
-  return error || !user ? null : { supabase, id: user.id };
+  return error || !user || (await checkAccountStatus(supabase, user.id)).status !== 'active' ? null : { supabase, id: user.id };
 }
 
 export async function loadInbox(page: number) {

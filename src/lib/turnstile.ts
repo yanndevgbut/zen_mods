@@ -1,6 +1,6 @@
 import 'server-only';
 
-type TurnstileAction = 'google_login' | 'mod_request';
+type TurnstileAction = 'google_login' | 'admin_google_login' | 'mod_request';
 
 export function turnstileSiteKey() {
   return process.env.TURNSTILE_SITE_KEY?.trim() || '';

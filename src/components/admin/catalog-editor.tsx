@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { readAdminDownloadOptions, saveAdminApp, type AdminDownloadOptions } from '@/app/admin/actions';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createAdminApp, readAdminCatalogFactors, readAdminDownloadOptions, saveAdminApp, type AdminCatalogFactor, type AdminDownloadOptions } from '@/app/admin/actions';
 import { readAdminCategories } from '@/app/admin/categories/actions';
 import type { Category } from '@/app/admin/categories/queries';
 import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
@@ -16,6 +16,8 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
   const [categoryResult, setCategoryResult] = useState<AdminResult<Category[]>>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const [draft, setDraft] = useState<FormData>();
   const downloadResult = loaded && loaded.id === appId ? loaded.result : undefined;
   const downloadOptions = appId ? downloadResult?.data : newDownloadOptions;
   const categories = categoryResult?.data;
@@ -42,19 +44,21 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !canSave) return;
+    if (submitting.current || draft || !canSave) return;
     const fields = new FormData(event.currentTarget);
-    setBusy(true);
     setError('');
+    if (!appId) { setDraft(fields); return; }
+    submitting.current = true;
+    setBusy(true);
     try {
-      const result = await saveAdminApp(app?.id ?? null, fields);
+      const result = await saveAdminApp(appId, fields);
       if (!result.ok) { setError(result.error); return; }
-      onSave(`${String(fields.get('name')).trim()} ${app ? 'diperbarui' : 'ditambahkan ke katalog'}`);
+      onSave(`${String(fields.get('name')).trim()} diperbarui`);
     } catch { setError(mutationFailure); }
-    finally { setBusy(false); }
+    finally { submitting.current = false; setBusy(false); }
   }
 
-  return (
+  const editor = (
     <AdminDialog title={app ? 'Edit Mod' : 'Tambah Mod Baru'} onClose={onClose} busy={busy}>
       <form className="za-editor" onSubmit={save} inert={busy}>
         <label className="za-field za-full">Nama Aplikasi / Game<input name="name" className="za-input" required maxLength={120} defaultValue={app?.name} placeholder="Contoh: CapCut Pro Mod" /></label>
@@ -106,6 +110,78 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
         <div className="za-dialog-actions za-full">
           <button className="za-button za-secondary" type="button" onClick={onClose} disabled={busy}>Batal</button>
           <button className="za-button za-primary" type="submit" disabled={busy || !canSave}>{busy ? 'Menyimpan…' : 'Simpan Mod'}</button>
+        </div>
+      </form>
+    </AdminDialog>
+  );
+
+  return (
+    <>
+      {editor}
+      {draft && <CatalogVerification draft={draft} onBack={() => setDraft(undefined)} onSave={onSave} />}
+    </>
+  );
+}
+
+function CatalogVerification({ draft, onBack, onSave }: { draft: FormData; onBack: () => void; onSave: (message: string) => void }) {
+  const [factors, setFactors] = useState<AdminResult<AdminCatalogFactor[]>>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    readAdminCatalogFactors().then(
+      (result) => { if (active) setFactors(result); },
+      () => { if (active) setFactors({ error: 'Authenticator belum dapat diperiksa. Kembali lalu coba lagi.' }); },
+    );
+    return () => { active = false; };
+  }, []);
+
+  const hasFactors = Boolean(factors?.data?.length);
+  useEffect(() => { if (hasFactors && !busy) codeRef.current?.focus(); }, [hasFactors, busy]);
+
+  async function verifyAndSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current || !hasFactors) return;
+    const verification = new FormData(event.currentTarget);
+    if (codeRef.current) codeRef.current.value = '';
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await createAdminApp(draft, verification);
+      if (!result.ok) { setError(result.error); return; }
+      onSave(`${String(draft.get('name')).trim()} ditambahkan ke katalog`);
+    } catch { setError(mutationFailure); }
+    finally { submitting.current = false; setBusy(false); }
+  }
+
+  return (
+    <AdminDialog title="Verifikasi Tambah Mod" onClose={onBack} busy={busy} compact>
+      <form className="za-editor" onSubmit={verifyAndSave}>
+        <p className="za-sub za-full">Masukkan kode terbaru dari authenticator untuk menyimpan mod ini. Setiap penambahan mod memerlukan kode baru.</p>
+        {!factors ? <p className="za-sub za-full" role="status">Memuat authenticator…</p> :
+          factors.error ? <p className="za-form-error za-full" role="alert">{factors.error}</p> :
+          !hasFactors ? <p className="za-form-error za-full" role="alert">Tidak ada authenticator TOTP terverifikasi untuk akun ini.</p> : (
+            <>
+              {factors.data?.length === 1 ? <input type="hidden" name="factorId" value={factors.data[0].id} /> : (
+                <label className="za-field za-full">Authenticator
+                  <select className="za-input" name="factorId" required disabled={busy}>
+                    {factors.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="za-field za-full">Kode authenticator
+                <input className="za-input za-mono" ref={codeRef} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} />
+              </label>
+            </>
+          )}
+        {error && <p className="za-form-error za-full" role="alert">{error}</p>}
+        <div className="za-dialog-actions za-full">
+          <button className="za-button za-secondary" type="button" onClick={onBack} disabled={busy}>Kembali ke draf</button>
+          <button className="za-button za-primary" type="submit" disabled={busy || !hasFactors}>{busy ? 'Memverifikasi…' : 'Verifikasi dan Simpan'}</button>
         </div>
       </form>
     </AdminDialog>

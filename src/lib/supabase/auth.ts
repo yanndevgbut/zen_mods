@@ -1,3 +1,4 @@
+import { checkAccountStatus } from './account-status';
 import type { createClient } from './server';
 
 export function authOrigin(request: Request) {
@@ -14,10 +15,6 @@ export function configuredAuthOrigin(origin: string | null) {
   return production.origin;
 }
 
-export function authNext(value: unknown) {
-  return value === '/admin' ? '/admin' : '/';
-}
-
 function googleAvatar(value: unknown) {
   if (typeof value !== 'string' || value.length > 2048) return null;
   try {
@@ -30,7 +27,7 @@ function googleAvatar(value: unknown) {
 export async function getStoreAccount(supabase: Awaited<ReturnType<typeof createClient>>, { includeInbox = false } = {}) {
   if (!supabase) return null;
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return null;
+  if (error || !user || (await checkAccountStatus(supabase, user.id)).status !== 'active') return null;
   const google = user.identities?.find((identity) => identity.provider === 'google')?.identity_data;
   const fallbackName = typeof google?.full_name === 'string' ? google.full_name.trim() : '';
   const [{ data: profile }, unread] = await Promise.all([

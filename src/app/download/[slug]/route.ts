@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveAppDownload } from '@/lib/supabase/apk-signing';
+import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { normalizeDownloadLink } from '@/lib/download-links';
+import { getMaintenanceStatus, maintenanceResponse } from '@/lib/maintenance';
 
 const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' };
 
@@ -9,7 +11,9 @@ function response(message: string, status: number) {
   return new NextResponse(message, { status, headers });
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const settings = await getMaintenanceStatus();
+  if (settings.enabled) return maintenanceResponse(settings, request.method);
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return response('Aplikasi tidak ditemukan.', 404);
   const supabase = await createClient({ readOnly: true });
@@ -17,7 +21,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return response('Masuk untuk mengunduh.', 401);
 
-  const resolved = await resolveAppDownload(slug, user.id);
+  const account = await checkAccountStatus(supabase, user.id);
+  if (account.status === 'unavailable') return response('Layanan unduhan belum tersedia.', 503);
+  if (account.status !== 'active') return response('Sesi akun tidak aktif.', 401);
+  const resolved = await resolveAppDownload(slug, user.id, account.sessionId);
   if (resolved.unavailable) return response('Layanan unduhan belum tersedia.', 503);
   const { download } = resolved;
   if (!download) {
