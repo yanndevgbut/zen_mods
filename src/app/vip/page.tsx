@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { Crown, Download } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getStoreAccount } from '@/lib/supabase/auth';
+import { getAppReleases } from '@/lib/supabase/app-releases';
+import { VersionDownload } from '@/components/catalog/VersionDownload';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Dashboard VIP', robots: { index: false, follow: false } };
@@ -13,7 +15,10 @@ export default async function VipPage() {
   if (!supabase) redirect('/');
   const account = await getStoreAccount(supabase);
   if (account?.plan !== 'VIP') redirect('/');
-  const { data: apps, error } = await supabase.from('apps').select('id, slug, name, developer, version, size_mb').eq('status', 'Live').eq('access_plan', 'VIP').order('created_at', { ascending: false });
+  const [{ data: apps, error }, releases] = await Promise.all([
+    supabase.from('apps').select('id, slug, name, developer, version, size_mb').eq('status', 'Live').eq('access_plan', 'VIP').order('created_at', { ascending: false }),
+    getAppReleases(supabase),
+  ]);
 
   return <main id="main-content" className="mx-auto grid max-w-4xl gap-7 px-4 py-8">
     <Link href="/" className="min-h-11 content-center text-secondary">Kembali ke katalog</Link>
@@ -27,7 +32,7 @@ export default async function VipPage() {
       {error ? <p role="status" className="text-secondary">Katalog VIP belum dapat dimuat.</p> : !apps?.length ? <p className="text-secondary">Belum ada aplikasi VIP yang diterbitkan.</p> :
         <ul className="grid gap-3">{apps.map((app) => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
           <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-bold">{app.name}</h3><p className="text-sm text-secondary">{app.developer} · {app.version} · {app.size_mb} MB</p></div>
-          <a href={`/download/${encodeURIComponent(app.slug)}`} aria-label={`Unduh ${app.name}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-canvas"><Download size={16} aria-hidden /> Unduh APK</a>
+          <VersionDownload slug={app.slug} name={app.name} releases={releases?.[app.id]} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-canvas"><Download size={16} aria-hidden /> Unduh APK</VersionDownload>
         </li>)}</ul>}
     </section>
   </main>;

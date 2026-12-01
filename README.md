@@ -63,6 +63,14 @@ Uji rilis di staging dengan akun uji:
 2. Blokir akun biasa yang sudah login. Pastikan sesi lama tidak bisa mengunduh atau mengubah data akun, login ulang ditolak, dan cabut ban memulihkan akses. Uji penghapusan dengan akun uji terpisah; jangan gunakan akun produksi.
 3. Coba tambah mod dengan kode MFA salah, lalu kode valid. Pastikan hanya percobaan valid yang membuat entri, dan edit entri biasa tetap berfungsi.
 
+## Rilis aplikasi
+
+Di **Admin → Update Apps**, pilih aplikasi, isi versi, label rilis (**Update**, **Fix Bug**, atau label kustom), dan link Free/VIP. Kode authenticator baru diperlukan setiap kali menerbitkan rilis. Nomor versi yang sama boleh dipakai untuk perbaikan; tiap rilis punya ID sendiri.
+
+Migrasi `20261201103000_app_releases.sql` menyimpan versi katalog yang ada sebagai versi awal. Tombol unduh membuka pilihan versi jika tersedia lebih dari satu rilis. Backend memilih link dari rilis yang dipilih sesuai plan akun. URL unduhan eksternal yang sudah diterbitkan tetap dapat disalin dan dibagikan.
+
+Terapkan migrasi sebelum mengalihkan trafik ke deploy baru; versi aplikasi yang sudah punya rilis tambahan dikelola lewat **Update Apps**, bukan lewat edit metadata katalog. Di staging, verifikasi versi awal dan versi terbaru dengan akun Free dan VIP, penolakan kode MFA yang salah, dan penolakan ID rilis dari aplikasi lain. Periksa juga banner tanpa URL memakai latar bawaan.
+
 ## Rating mod
 
 Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login dapat memberikan satu rating 1–5 bintang per mod lewat bagian **Rating Mod**. Rating yang sudah dikirim tidak bisa diubah. Data rating per akun tidak dipublikasikan.

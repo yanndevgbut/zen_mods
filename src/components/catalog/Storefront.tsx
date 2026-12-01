@@ -9,6 +9,8 @@ import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { ModRatings, ModRatingSummary } from '@/lib/supabase/mod-ratings';
 import { ModRating, RatingStars } from './ModRating';
 import type { AppItem } from '@/types/app';
+import type { AppReleases } from '@/types/app-release';
+import { VersionDownload } from './VersionDownload';
 import { Inbox } from './Inbox';
 import { VerifiedBadge } from './VerifiedBadge';
 import { Turnstile } from '@/components/Turnstile';
@@ -86,11 +88,11 @@ function AppIcon({ app, size }: { app: AppItem; size: number }) {
     ? <Image className="store-app-icon" src={app.icon} alt="" width={size} height={size} unoptimized onError={() => setFailed(app.icon)} />
     : <span className="store-app-icon store-placeholder" style={{ width: size, height: size }}><Layers3 size={size * .4} /></span>;
 }
-function Banner({ app, label }: { app: AppItem; label?: string }) {
+function Banner({ app }: { app: AppItem }) {
   const [failed, setFailed] = useState('');
   return <span className="store-banner">{app.banner && failed !== app.banner
     ? <Image src={app.banner} alt="" fill sizes="(max-width: 767px) 88vw, 480px" unoptimized onError={() => setFailed(app.banner)} />
-    : <span className="store-banner-fallback"><Layers3 size={42} /></span>}{label && <strong>{label}</strong>}</span>;
+    : <span className="store-banner-fallback"><Layers3 size={42} /></span>}</span>;
 }
 function Rail({ title, mode, children, controls = false }: { title: string; mode: string; children: ReactNode; controls?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
@@ -184,7 +186,7 @@ function MarketplaceCard({ app, rating, onClick }: { app: AppItem; rating?: ModR
   </button>;
 }
 
-export function Storefront({ apps, ratings, unavailable, account, categoryNames, turnstileKey }: { apps: AppItem[]; ratings: ModRatings; unavailable: boolean; account: Account | null; categoryNames: string[]; turnstileKey: string }) {
+export function Storefront({ apps, releases, ratings, unavailable, account, categoryNames, turnstileKey }: { apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: Account | null; categoryNames: string[]; turnstileKey: string }) {
   const [tab, setTab] = useState<Tab>('Beranda');
   const [mobileTransition, setMobileTransition] = useState<{ target: MobileTab; sequence: number } | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -213,6 +215,7 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
   };
   const openSearch = (term = '') => { setMobileQuery(term); openPanel('search'); };
   const selected = live.find((app) => app.id === active);
+  const latestRelease = selected ? releases?.[selected.id]?.[0] : undefined;
   const openApp = useCallback((app: AppItem) => { setActive(app.id); openPanel('detail'); }, [openPanel]);
   const selectTab = (next: Tab) => { setTab(next); setCategory(null); setQuery(''); };
   const selectMobileTab = (next: MobileTab) => {
@@ -224,7 +227,7 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
     const className = `store-download${large ? ' store-download-large' : ''}`;
     if (app.accessPlan === 'VIP' && account?.plan !== 'VIP') return <button className={className} disabled>Khusus VIP</button>;
     if (!account) return <Link className={className} href="/login">Masuk{large ? ' untuk mengunduh' : ''}</Link>;
-    return <a className={className} href={`/download/${encodeURIComponent(app.slug)}`} aria-label={`Unduh ${app.name}`}>{large ? 'Unduh APK' : 'Unduh'}</a>;
+    return <VersionDownload slug={app.slug} name={app.name} releases={releases?.[app.id]} className={className}>{large ? 'Unduh APK' : 'Unduh'}</VersionDownload>;
   };
   const rows = (items: AppItem[], empty: string) => items.length ? <div className="store-results">{items.map((app) => <AppRow key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div> : <p className="store-empty">{empty}</p>;
   const featured = filtered.filter((app) => app.featured);
@@ -232,7 +235,7 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
     {!!featured.length && <Rail title="Sorotan katalog" mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
-      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} label={app.highlight} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars rating={ratings[app.id]} /></span></div>{download(app)}</div>
+      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={`Lihat ${app.name}`}><Banner app={app} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div>{download(app)}</div>
     </article>)}</Rail>}
     <Rail title="Jelajahi katalog" mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div>)}</Rail>
     {!!editor.length && <Rail title="Pilihan Editor" mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars rating={ratings[app.id]} /></span></span></span></button>)}</Rail>}
@@ -274,7 +277,7 @@ export function Storefront({ apps, ratings, unavailable, account, categoryNames,
     </nav>
     {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? 'Detail aplikasi' : panel === 'search' ? 'Telusuri katalog' : panel === 'profile' ? 'Profil akun' : panel === 'account' ? 'Kelola Akun' : panel === 'request' ? 'Request Mod' : panel === 'inbox' ? 'Inbox' : info} close={closePanel}>
       {panel === 'detail' && (selected ? <>
-        <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{selected.version}</small></div></div>
+        <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{latestRelease?.version ?? selected.version}{latestRelease && !latestRelease.initial ? ` · ${latestRelease.label}` : ''}</small></div></div>
         {selected.accessPlan === 'VIP' && <VipBadge />}
         {download(selected, true)}
         <dl className="store-metrics"><div><dt>Rating</dt><dd><RatingStars rating={ratings[selected.id]} /></dd></div><div><dt>Ukuran</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>Kategori</dt><dd>{selected.category}</dd></div></dl>

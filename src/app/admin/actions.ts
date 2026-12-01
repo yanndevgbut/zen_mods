@@ -8,9 +8,12 @@ import { createBackendClient } from '@/lib/supabase/backend';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
 import { getAdminAccess } from './access';
+import { releaseLabelMaxLength, releaseLabelOptions, releaseVersionMaxLength } from './release-fields';
 
 type AppInsert = Database['public']['Tables']['apps']['Insert'];
-export type AdminDownloadOptions = Pick<Database['public']['Tables']['app_download_links']['Row'], 'free_url' | 'vip_url'>;
+export type AdminDownloadOptions =
+  | ({ releaseManaged: false } & Pick<Database['public']['Tables']['app_download_links']['Row'], 'free_url' | 'vip_url'>)
+  | { releaseManaged: true };
 const inaccessible = { ok: false, error: 'Akses Super Admin tidak dapat diverifikasi.' } as const;
 const unchanged = { ok: false, error: 'Tidak ada perubahan tersimpan. Data mungkin sudah berubah; muat ulang halaman.' } as const;
 const validId = (id: unknown) => typeof id === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
@@ -33,7 +36,7 @@ function parseApp(fields: FormData) {
   const status = text('status') as AppStatus;
   const access_plan = fields.get('accessPlan');
   const icon = text('icon') || '/admin/mod-placeholder.svg';
-  const banner = text('banner') || '/admin/mod-placeholder.svg';
+  const banner = text('banner');
   const features = text('features').split('\n').map((feature) => feature.trim()).filter(Boolean);
   const validAsset = (value: string) => {
     if (value.length > 2048 || /[\\\s\x00-\x1f\x7f]/.test(value)) return false;
@@ -45,23 +48,27 @@ function parseApp(fields: FormData) {
   };
   if (!name || name.length > 120 || !developer || developer.length > 120 || !category || category.length > 80 || !version || version.length > 64 || !highlight || highlight.length > 250 || !description || description.length > 5000) return null;
   if (!Number.isFinite(size_mb) || size_mb < 0.01 || size_mb > 99999999.99 || features.length > 20) return null;
-  if ((kind !== 'game' && kind !== 'app') || !catalogStatuses.includes(status) || !isPlan(access_plan) || !validAsset(icon) || !validAsset(banner)) return null;
+  if ((kind !== 'game' && kind !== 'app') || !catalogStatuses.includes(status) || !isPlan(access_plan) || !validAsset(icon) || (banner && !validAsset(banner))) return null;
   return { name, developer, kind, category, version, size_mb, highlight, description, icon, banner, features, status, access_plan,
     featured: fields.has('featured'), editor: fields.has('editor'), popular: fields.has('popular') } satisfies Omit<AppInsert, 'slug'>;
 }
 
 const invalidCategory = { ok: false, error: 'Kategori tidak tersedia. Kembali ke formulir dan pilih kategori lain.' } as const;
 
-function parseCatalogSave(fields: FormData) {
-  const app = parseApp(fields);
-  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' } as const;
+function parseDownloadLinks(fields: FormData) {
   let freeLink: string | null;
   let vipLink: string | null;
   try { freeLink = normalizeDownloadLink(String(fields.get('freeLink') ?? ''), 'Free'); }
   catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' } as const; }
   try { vipLink = normalizeDownloadLink(String(fields.get('vipLink') ?? ''), 'VIP'); }
   catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' } as const; }
-  return { ok: true, app, freeLink, vipLink } as const;
+  return { ok: true, freeLink, vipLink } as const;
+}
+
+function parseCatalogSave(fields: FormData) {
+  const app = parseApp(fields);
+  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' } as const;
+  return { ...parseDownloadLinks(fields), app };
 }
 
 export async function saveAdminApp(id: string, fields: FormData): Promise<AdminMutation> {
@@ -87,41 +94,76 @@ export async function readAdminCatalogFactors(): Promise<AdminResult<AdminCatalo
   return { data: factors.map(({ id, friendly_name }, index) => ({ id, name: friendly_name || `Authenticator ${index + 1}` })) };
 }
 
-export async function createAdminApp(fields: FormData, verification: FormData): Promise<AdminMutation> {
-  const access = await getAdminAccess(false);
-  if (!access.ok) return inaccessible;
-  const parsed = parseCatalogSave(fields);
-  if (!parsed.ok) return parsed;
+const expired = { ok: false, error: 'Kode tidak cocok atau sudah kedaluwarsa. Tunggu kode baru lalu coba lagi.' } as const;
+const reused = { ok: false, error: 'Kode sudah digunakan untuk penyimpanan. Tunggu kode baru lalu coba lagi.' } as const;
+
+async function verifyCatalogMutation(access: Extract<Awaited<ReturnType<typeof getAdminAccess>>, { ok: true }>, verification: FormData) {
   const code = verification.get('code');
   const factorId = verification.get('factorId');
-  if (typeof code !== 'string' || code.length !== 6 || /[^0-9]/.test(code)) return { ok: false, error: 'Masukkan enam digit dari aplikasi authenticator.' };
+  if (typeof code !== 'string' || code.length !== 6 || /[^0-9]/.test(code)) return { ok: false, error: 'Masukkan enam digit dari aplikasi authenticator.' } as const;
   if (typeof factorId !== 'string' || !validId(factorId) || !access.user.factors?.some((factor) =>
     factor.id === factorId && factor.factor_type === 'totp' && factor.status === 'verified')) {
-    return { ok: false, error: 'Pilih authenticator yang sudah terdaftar.' };
+    return { ok: false, error: 'Pilih authenticator yang sudah terdaftar.' } as const;
   }
 
   const backend = createBackendClient();
   const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!backend || !secret) return { ok: false, error: mutationFailure };
-  const slug = parsed.app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
-  // Scoped to this actor and operation. Keep raw codes out of the DB and logs.
+  if (!backend || !secret) return { ok: false, error: mutationFailure } as const;
+  // Keep the existing tag scope so create and release cannot replay each other's codes.
   const codeTag = createHmac('sha256', secret).update(`catalog-create:v1:${access.user.id}:${code}`).digest('hex');
   const challengeStartedAt = new Date().toISOString();
   const { data, error } = await access.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  const expired = { ok: false, error: 'Kode tidak cocok atau sudah kedaluwarsa. Tunggu kode baru lalu coba lagi.' } as const;
   if (error || data?.user?.id !== access.user.id) return expired;
   const { data: verified, error: claimsError } = await access.supabase.auth.getClaims(data.access_token);
   const sessionId = verified?.claims.session_id;
   if (claimsError || verified?.claims.sub !== access.user.id || verified.claims.aal !== 'aal2' || typeof sessionId !== 'string' || !validId(sessionId)) return inaccessible;
 
-  const result = await backend.rpc('create_catalog_app', {
-    actor_id: access.user.id, actor_session_id: sessionId, code_tag: codeTag, challenge_started_at: challengeStartedAt,
-    app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink,
+  return { ok: true, backend, actor: { actor_id: access.user.id, actor_session_id: sessionId, code_tag: codeTag, challenge_started_at: challengeStartedAt } } as const;
+}
+
+export async function createAdminApp(fields: FormData, verification: FormData): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  const parsed = parseCatalogSave(fields);
+  if (!parsed.ok) return parsed;
+  const confirmed = await verifyCatalogMutation(access, verification);
+  if (!confirmed.ok) return confirmed;
+  const slug = parsed.app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
+
+  const result = await confirmed.backend.rpc('create_catalog_app', {
+    ...confirmed.actor, app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink,
   });
   if (result.error) return { ok: false, error: mutationFailure };
   if (result.data === 'expired') return expired;
-  if (result.data === 'reused') return { ok: false, error: 'Kode sudah digunakan untuk penyimpanan. Tunggu kode baru lalu coba lagi.' };
+  if (result.data === 'reused') return reused;
   if (result.data === 'invalid_category') return invalidCategory;
+  return result.data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
+}
+
+export async function publishAdminAppRelease(id: string, fields: FormData, verification: FormData): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  if (!validId(id)) return unchanged;
+  const version = String(fields.get('version') ?? '').trim();
+  const labelOption = fields.get('label');
+  const label = labelOption === 'custom' ? String(fields.get('customLabel') ?? '').trim() : releaseLabelOptions.find((option) => option === labelOption);
+  const invalidText = /[\p{Cc}\p{Cf}]/u;
+  if (!version || version.length > releaseVersionMaxLength || invalidText.test(version)) return { ok: false, error: 'Versi wajib diisi, maksimal 64 karakter, tanpa karakter kontrol.' };
+  if (!label || label.length > releaseLabelMaxLength || invalidText.test(label)) return { ok: false, error: 'Pilih label atau isi label kustom hingga 40 karakter tanpa karakter kontrol.' };
+  const links = parseDownloadLinks(fields);
+  if (!links.ok) return links;
+  if (!links.freeLink || !links.vipLink) return { ok: false, error: 'Link Free dan link VIP wajib diisi untuk setiap rilis.' };
+  const confirmed = await verifyCatalogMutation(access, verification);
+  if (!confirmed.ok) return confirmed;
+  const result = await confirmed.backend.rpc('publish_app_release', {
+    ...confirmed.actor, target_app_id: id, release_version: version, release_label: label,
+    free_link: links.freeLink, vip_link: links.vipLink,
+  });
+  if (result.error?.code === '42501') return inaccessible;
+  if (result.error) return { ok: false, error: mutationFailure };
+  if (result.data === 'expired') return expired;
+  if (result.data === 'reused') return reused;
+  if (result.data === 'not_found') return unchanged;
   return result.data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 
@@ -129,9 +171,13 @@ export async function readAdminDownloadOptions(id: string): Promise<AdminResult<
   const access = await getAdminAccess(false);
   if (!access.ok) return { error: inaccessible.error };
   if (!validId(id)) return { error: unchanged.error };
+  const unavailable = { error: 'Gagal memuat opsi unduhan. Tutup formulir dan coba lagi.' };
+  const state = await access.supabase.rpc('has_app_release_updates', { target_app_id: id });
+  if (state.error || typeof state.data !== 'boolean') return unavailable;
+  if (state.data) return { data: { releaseManaged: true } };
   const { data, error } = await access.supabase.from('app_download_links').select('free_url, vip_url').eq('app_id', id).maybeSingle();
-  if (error) return { error: 'Gagal memuat opsi unduhan. Tutup formulir dan coba lagi.' };
-  return { data: data ?? { free_url: null, vip_url: null } };
+  if (error) return unavailable;
+  return { data: { releaseManaged: false, ...(data ?? { free_url: null, vip_url: null }) } };
 }
 
 export async function cycleAdminApp(id: string, previous: AppStatus): Promise<AdminMutation> {

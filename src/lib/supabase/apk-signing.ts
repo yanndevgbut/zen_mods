@@ -1,12 +1,14 @@
 import 'server-only';
 import { createBackendClient } from './backend';
 
-// Pass only the verified Auth user ID, never a caller ID from request input.
-export async function resolveAppDownload(slug: string, userId: string, sessionId: string) {
+// Pass only verified Auth user and session IDs, never caller IDs from request input.
+export async function resolveAppDownload(slug: string, userId: string, sessionId: string, releaseId: string | null) {
   const supabase = createBackendClient();
   if (!supabase) return { unavailable: true as const };
 
-  const { data, error } = await supabase.rpc('resolve_app_download', { app_slug: slug, caller_id: userId, caller_session_id: sessionId });
+  const { data, error } = await supabase.rpc('resolve_app_release_download', {
+    app_slug: slug, release_id: releaseId, caller_id: userId, caller_session_id: sessionId,
+  });
   if (error) return { unavailable: true as const };
 
   const download = data?.[0];

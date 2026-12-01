@@ -16,6 +16,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (settings.enabled) return maintenanceResponse(settings, request.method);
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return response('Aplikasi tidak ditemukan.', 404);
+  const releases = new URL(request.url).searchParams.getAll('release');
+  const releaseId = releases[0] ?? null;
+  if (releases.length > 1 || (releaseId !== null && (releaseId.length !== 36 || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(releaseId)))) {
+    return response('Versi tidak ditemukan.', 404);
+  }
   const supabase = await createClient({ readOnly: true });
   if (!supabase) return response('Layanan unduhan belum tersedia.', 503);
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -24,14 +29,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const account = await checkAccountStatus(supabase, user.id);
   if (account.status === 'unavailable') return response('Layanan unduhan belum tersedia.', 503);
   if (account.status !== 'active') return response('Sesi akun tidak aktif.', 401);
-  const resolved = await resolveAppDownload(slug, user.id, account.sessionId);
+  const resolved = await resolveAppDownload(slug, user.id, account.sessionId, releaseId);
   if (resolved.unavailable) return response('Layanan unduhan belum tersedia.', 503);
   const { download } = resolved;
-  if (!download) {
-    const { data: app, error: lookupError } = await supabase.from('apps').select('id').eq('slug', slug).eq('status', 'Live').maybeSingle();
-    if (lookupError) return response('Layanan unduhan belum tersedia.', 503);
-    return app ? response('Paket akun tidak mengizinkan unduhan ini.', 403) : response('Aplikasi tidak ditemukan.', 404);
-  }
+  if (!download) return response(releaseId ? 'Versi tidak ditemukan.' : 'Aplikasi tidak ditemukan.', 404);
+  if (!download.allowed) return response('Paket akun tidak mengizinkan unduhan ini.', 403);
   if (download.target_url) {
     try {
       const url = normalizeDownloadLink(download.target_url, download.plan);

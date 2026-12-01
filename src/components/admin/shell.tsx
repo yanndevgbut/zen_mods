@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, Search, Settings, Tags, Users, X } from 'lucide-react';
+import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, RefreshCw, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { catalogStatuses } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 
@@ -16,6 +16,7 @@ const CatalogEditor = dynamic(() => import('./catalog-editor').then((module) => 
 const links = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/catalog', label: 'Katalog Mod', icon: Box },
+  { href: '/admin/update-apps', label: 'Update Apps', icon: RefreshCw },
   { href: '/admin/categories', label: 'Kategori', icon: Tags },
   { href: '/admin/requests', label: 'Antrean Request', icon: MessageSquare },
   { href: '/admin/users', label: 'Pengguna', icon: Users },
@@ -94,6 +95,7 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
   const sidebar = useRef<HTMLElement>(null);
   const section = links.find((item) => item.href === pathname) ?? links[0];
   const inCatalog = pathname === '/admin/catalog';
+  const inUpdateApps = pathname === '/admin/update-apps';
   const catalogStatus = inCatalog ? catalogStatuses.find((status) => status === params.get('status')) : undefined;
   const catalogQuery = inCatalog ? (params.get('q') ?? '').replace(/\0/g, '').trim().slice(0, 120) : '';
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
@@ -177,7 +179,7 @@ export function AdminShell({ children, name }: { children: ReactNode; name: stri
               <h1>{section.label}</h1>
             </div>
             <div className="za-topbar-side">
-              <AdminSearch path="/admin/catalog" query={catalogQuery} filters={catalogStatus ? { status: catalogStatus } : undefined} label="Cari katalog" placeholder="Cari mod atau versi..." className="za-global-search" />
+              {!inUpdateApps && <AdminSearch path="/admin/catalog" query={catalogQuery} filters={catalogStatus ? { status: catalogStatus } : undefined} label="Cari katalog" placeholder="Cari mod atau versi..." className="za-global-search" />}
               <button className="za-button za-primary" onClick={() => edit()}><Plus size={17} aria-hidden="true" />Tambah Mod</button>
             </div>
           </header>

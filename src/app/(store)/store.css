@@ -56,7 +56,6 @@
 .store-hero-open:focus-visible { outline-offset: -4px; }
 .store-banner { display: grid; position: relative; align-items: end; aspect-ratio: 16/9; background: var(--accent-soft); isolation: isolate; }
 .store-banner img { object-fit: cover; }
-.store-banner strong { position: relative; max-width: 72%; justify-self: start; margin: 0 12px 12px; text-align: start; padding: 7px 9px; background: var(--bg-base); border-radius: var(--radius-sm); font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 .store-banner-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent-text); }
 .store-hero-footer, .store-editor-footer { display: flex; align-items: center; padding: 10px; gap: 9px; }
 .store-app-icon { flex: none; border-radius: 24%; object-fit: cover; }

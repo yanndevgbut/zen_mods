@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createAdminApp, readAdminCatalogFactors, readAdminDownloadOptions, saveAdminApp, type AdminCatalogFactor, type AdminDownloadOptions } from '@/app/admin/actions';
+import { createAdminApp, readAdminDownloadOptions, saveAdminApp, type AdminDownloadOptions } from '@/app/admin/actions';
 import { readAdminCategories } from '@/app/admin/categories/actions';
 import type { Category } from '@/app/admin/categories/queries';
 import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
 import type { AppItem } from '@/types/app';
+import { CatalogVerification } from './catalog-verification';
 import { AdminDialog } from './dialog';
 
-const newDownloadOptions: Pick<AdminDownloadOptions, 'free_url' | 'vip_url'> = { free_url: null, vip_url: null };
+const newDownloadOptions: AdminDownloadOptions = { releaseManaged: false, free_url: null, vip_url: null };
 
 export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose: () => void; onSave: (message: string) => void }) {
   const appId = app?.id;
@@ -81,12 +82,14 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
             <span className="za-sub">Tambahkan kategori lewat menu Kategori terlebih dahulu.</span>
           ) : !categories ? <span className="za-sr" role="status">Memuat kategori…</span> : null}
         </label>
-        <label className="za-field">Versi Build<input name="version" className="za-input za-mono" required maxLength={64} defaultValue={app?.version} placeholder="v12.4.0-mod" /></label>
+        <label className="za-field">Versi Build<input name="version" className="za-input za-mono" required maxLength={64} defaultValue={app?.version} placeholder="v12.4.0-mod" readOnly={Boolean(app && downloadOptions?.releaseManaged !== false)} /></label>
         <label className="za-field">Ukuran File (MB)<input name="sizeMb" className="za-input za-mono" type="number" min="0.01" max="99999999.99" step="0.01" required defaultValue={app?.sizeMb} placeholder="85" /></label>
         <label className="za-field">Status Publikasi<select name="status" className="za-input" defaultValue={app?.status ?? 'Draft'}>{catalogStatuses.map((status) => <option key={status}>{status}</option>)}</select></label>
         <label className="za-field za-full">Akses Unduhan<select name="accessPlan" className="za-input" required defaultValue={app?.accessPlan ?? 'Free'}>{plans.map((plan) => <option key={plan}>{plan}</option>)}</select><span className="za-sub">Free: semua akun. VIP: hanya akun VIP.</span></label>
         {!downloadOptions ? (
           downloadResult?.error ? <p className="za-form-error za-full" role="alert">{downloadResult.error}</p> : <p className="za-sub za-full" role="status">Memuat opsi unduhan…</p>
+        ) : downloadOptions.releaseManaged ? (
+          <p className="za-sub za-full">Versi dan link unduhan dikelola lewat Update Apps. Link versi awal disimpan sebagai bagian dari riwayat rilis.</p>
         ) : (
           <>
             <label className="za-field">Link Free (SFL)<input name="freeLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.free_url ?? ''} placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari domain SFL yang diizinkan.</span></label>
@@ -100,7 +103,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
           <div className="za-editor">
             <label className="za-field za-full">Fitur (satu per baris, maksimal 20)<textarea name="features" className="za-input" rows={3} defaultValue={app?.features.join('\n')} /></label>
             <label className="za-field">URL ikon<input name="icon" className="za-input" maxLength={2048} defaultValue={app?.icon} placeholder="/catalog/..." /></label>
-            <label className="za-field">URL banner<input name="banner" className="za-input" maxLength={2048} defaultValue={app?.banner} placeholder="/catalog/..." /></label>
+            <label className="za-field">URL banner (opsional)<input name="banner" className="za-input" maxLength={2048} defaultValue={app?.banner} placeholder="/catalog/..." /><span className="za-sub">Kosongkan jika mod tidak punya banner.</span></label>
             <label><input type="checkbox" name="featured" defaultChecked={app?.featured} /> Unggulan</label>
             <label><input type="checkbox" name="editor" defaultChecked={app?.editor} /> Pilihan Editor</label>
             <label><input type="checkbox" name="popular" defaultChecked={app?.popular} /> Populer</label>
@@ -118,72 +121,14 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
   return (
     <>
       {editor}
-      {draft && <CatalogVerification draft={draft} onBack={() => setDraft(undefined)} onSave={onSave} />}
+      {draft && <CatalogVerification
+        title="Verifikasi Tambah Mod"
+        description="Masukkan kode terbaru dari authenticator untuk menyimpan mod ini. Setiap penambahan mod memerlukan kode baru."
+        submitLabel="Verifikasi dan Simpan"
+        onBack={() => setDraft(undefined)}
+        onVerify={(verification) => createAdminApp(draft, verification)}
+        onSuccess={() => onSave(`${String(draft.get('name')).trim()} ditambahkan ke katalog`)}
+      />}
     </>
-  );
-}
-
-function CatalogVerification({ draft, onBack, onSave }: { draft: FormData; onBack: () => void; onSave: (message: string) => void }) {
-  const [factors, setFactors] = useState<AdminResult<AdminCatalogFactor[]>>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const submitting = useRef(false);
-  const codeRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    readAdminCatalogFactors().then(
-      (result) => { if (active) setFactors(result); },
-      () => { if (active) setFactors({ error: 'Authenticator belum dapat diperiksa. Kembali lalu coba lagi.' }); },
-    );
-    return () => { active = false; };
-  }, []);
-
-  const hasFactors = Boolean(factors?.data?.length);
-  useEffect(() => { if (hasFactors && !busy) codeRef.current?.focus(); }, [hasFactors, busy]);
-
-  async function verifyAndSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submitting.current || !hasFactors) return;
-    const verification = new FormData(event.currentTarget);
-    if (codeRef.current) codeRef.current.value = '';
-    submitting.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      const result = await createAdminApp(draft, verification);
-      if (!result.ok) { setError(result.error); return; }
-      onSave(`${String(draft.get('name')).trim()} ditambahkan ke katalog`);
-    } catch { setError(mutationFailure); }
-    finally { submitting.current = false; setBusy(false); }
-  }
-
-  return (
-    <AdminDialog title="Verifikasi Tambah Mod" onClose={onBack} busy={busy} compact>
-      <form className="za-editor" onSubmit={verifyAndSave}>
-        <p className="za-sub za-full">Masukkan kode terbaru dari authenticator untuk menyimpan mod ini. Setiap penambahan mod memerlukan kode baru.</p>
-        {!factors ? <p className="za-sub za-full" role="status">Memuat authenticator…</p> :
-          factors.error ? <p className="za-form-error za-full" role="alert">{factors.error}</p> :
-          !hasFactors ? <p className="za-form-error za-full" role="alert">Tidak ada authenticator TOTP terverifikasi untuk akun ini.</p> : (
-            <>
-              {factors.data?.length === 1 ? <input type="hidden" name="factorId" value={factors.data[0].id} /> : (
-                <label className="za-field za-full">Authenticator
-                  <select className="za-input" name="factorId" required disabled={busy}>
-                    {factors.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                </label>
-              )}
-              <label className="za-field za-full">Kode authenticator
-                <input className="za-input za-mono" ref={codeRef} name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} />
-              </label>
-            </>
-          )}
-        {error && <p className="za-form-error za-full" role="alert">{error}</p>}
-        <div className="za-dialog-actions za-full">
-          <button className="za-button za-secondary" type="button" onClick={onBack} disabled={busy}>Kembali ke draf</button>
-          <button className="za-button za-primary" type="submit" disabled={busy || !hasFactors}>{busy ? 'Memverifikasi…' : 'Verifikasi dan Simpan'}</button>
-        </div>
-      </form>
-    </AdminDialog>
   );
 }
