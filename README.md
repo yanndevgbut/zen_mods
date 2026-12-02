@@ -85,7 +85,7 @@ Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login da
 
 ### Link unduhan eksternal
 
-- Isi **Link Free** dan **Link VIP** saat menambah atau mengedit aplikasi. Link Free menerima `https://sfl.gl/` secara bawaan. Jika perlu domain lain, atur `DOWNLOAD_FREE_HOSTS` di environment server Vercel ke daftar host yang dipercaya, dipisah koma, tanpa `https://` atau path. Host harus cocok persis. Jika variabel sengaja diisi kosong, link eksternal Free dinonaktifkan. Link VIP hanya menerima HTTPS di `mediafire.com` atau `www.mediafire.com`.
+- Isi **Link Free** dan **Link VIP** saat menambah atau mengedit aplikasi atau menerbitkan rilis. Secara bawaan, Link Free menerima HTTPS dari `sfl.gl`, `move2link.com`, dan `www.move2link.com`. Jika `DOWNLOAD_FREE_HOSTS` sudah diset di Vercel, nilainya menggantikan daftar bawaan. Tambahkan hostname persis dari shortlink ke daftar yang ada, pisahkan dengan koma, tanpa `https://` atau path, lalu deploy ulang. Jika variabel sengaja diisi kosong, link eksternal Free dinonaktifkan. Link VIP tetap hanya menerima HTTPS di `mediafire.com` atau `www.mediafire.com`.
 - Server memilih link berdasarkan paket akun. Akun Free tidak menerima link VIP, dan tidak bisa mengunduh aplikasi khusus VIP. Link kosong atau tidak valid menghasilkan **Unduhan belum tersedia**, kecuali fallback APK privat diaktifkan dan tersedia. Aplikasi lama yang belum punya konfigurasi link tetap memakai APK privat yang sudah ditautkan.
 - Link publik dari penyedia eksternal dapat dibagikan setelah pengguna menerimanya. Gunakan APK privat jika akses file perlu benar-benar dibatasi.
 

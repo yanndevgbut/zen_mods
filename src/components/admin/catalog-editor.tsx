@@ -92,7 +92,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
           <p className="za-sub za-full">Versi dan link unduhan dikelola lewat Update Apps. Link versi awal disimpan sebagai bagian dari riwayat rilis.</p>
         ) : (
           <>
-            <label className="za-field">Link Free (SFL)<input name="freeLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.free_url ?? ''} placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari domain SFL yang diizinkan.</span></label>
+            <label className="za-field">Link Free<input name="freeLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.free_url ?? ''} placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan link HTTPS dari domain yang diizinkan, seperti SFL atau Move2Link.</span></label>
             <label className="za-field">Link VIP (MediaFire)<input name="vipLink" className="za-input" type="url" maxLength={2048} defaultValue={downloadOptions.vip_url ?? ''} placeholder="https://www.mediafire.com/…" autoComplete="off" spellCheck={false} /><span className="za-sub">Opsional. Gunakan HTTPS dari MediaFire.</span></label>
           </>
         )}
