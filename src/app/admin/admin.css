@@ -180,6 +180,12 @@
 .za-shell .za-extra summary { padding: 10px; color: var(--text-secondary); font-size: .8rem; font-weight: 650; }
 .za-shell .za-extra > div { padding: 0 10px 10px; }
 .za-shell .za-form-error { font-size: .78rem; color: #fca5a5; }
+.za-shell .za-mediafire { max-width: 620px; }
+.za-shell .za-mediafire-form { display: grid; gap: 9px; min-width: 0; }
+.za-shell .za-mediafire-form .za-primary { justify-self: start; }
+.za-shell .za-mediafire-form input[type='file'] { padding: 7px 10px; }
+.za-shell .za-mediafire-form progress { width: 100%; accent-color: var(--accent); }
+.za-shell .za-mediafire-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .za-shell :is(.za-button, .za-icon-button):disabled { opacity: .55; cursor: wait; }
 .za-shell .za-blank h1 { color: var(--text-primary); font-size: 1.25rem; font-weight: 800; }
 .za-shell .za-delete-copy { color: var(--text-secondary); }
