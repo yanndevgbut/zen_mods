@@ -1,6 +1,6 @@
 import type { Plan } from '@/types/app';
 
-const defaultFreeHosts = 'sfl.gl,move2link.com,www.move2link.com';
+const defaultFreeHosts = 'sfl.gl,move2link.co';
 
 export function normalizeDownloadLink(value: string, plan: Plan): string | null {
   const trimmed = value.trim();
