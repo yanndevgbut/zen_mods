@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { oauthIntentCookie, oauthIntentOptions } from '@/lib/admin-oauth';
 import { getMaintenanceStatus, maintenanceResponse } from '@/lib/maintenance';
+import { getPreferences } from '@/lib/preferences-server';
 import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { authOrigin } from '@/lib/supabase/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   const admin = intent === 'admin';
   if (!admin) {
     const settings = await getMaintenanceStatus();
-    if (settings.enabled) return maintenanceResponse(settings, request.method);
+    if (settings.enabled) return maintenanceResponse(settings, request.method, await getPreferences());
   }
   const redirect = (location: URL) => {
     const response = NextResponse.redirect(location, { headers: { 'Cache-Control': 'private, no-store' } });

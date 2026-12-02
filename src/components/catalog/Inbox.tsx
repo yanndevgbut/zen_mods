@@ -3,22 +3,44 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, Mail } from 'lucide-react';
 import { loadInbox, openInboxMessage } from '@/app/(store)/actions';
+import type { Language } from '@/lib/preferences';
 import { VerifiedBadge } from './VerifiedBadge';
 
-const formatDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+const dateOptions = { dateStyle: 'medium', timeStyle: 'short' } as const;
+const inboxDates = {
+  id: new Intl.DateTimeFormat('id-ID', dateOptions),
+  en: new Intl.DateTimeFormat('en-US', dateOptions),
+};
 
-function InboxLoading({ detail = false }: { detail?: boolean }) {
+const copy = {
+  id: {
+    inbox: 'Inbox', loadingMessage: 'Memuat pesan…', loadingInbox: 'Memuat Inbox…',
+    back: 'Kembali ke daftar pesan', messageError: 'Pesan belum dapat dibuka.', retry: 'Coba lagi',
+    inboxError: 'Inbox belum dapat dimuat.', empty: 'Belum ada pesan.', unread: 'Belum dibaca',
+    pages: 'Halaman Inbox', previous: 'Sebelumnya', next: 'Berikutnya',
+  },
+  en: {
+    inbox: 'Inbox', loadingMessage: 'Loading message…', loadingInbox: 'Loading inbox…',
+    back: 'Back to messages', messageError: 'Could not open this message.', retry: 'Try again',
+    inboxError: 'Could not load the inbox.', empty: 'No messages yet.', unread: 'Unread',
+    pages: 'Inbox pages', previous: 'Previous', next: 'Next',
+  },
+} satisfies Record<Language, Record<string, string>>;
+
+function InboxLoading({ label }: { label: string }) {
   return <div className="store-inbox-loading" role="status">
     <span className="store-inbox-envelope" aria-hidden="true">
       <span className="store-inbox-envelope-letter" />
       <span className="store-inbox-envelope-pocket" />
       <span className="store-inbox-envelope-flap" />
     </span>
-    <p>{detail ? 'Memuat pesan…' : 'Memuat Inbox…'}</p>
+    <p>{label}</p>
   </div>;
 }
 
-export function Inbox() {
+export function Inbox({ language = 'id' }: { language?: Language }) {
+  const text = copy[language];
+  const formatDate = inboxDates[language];
   const [page, setPage] = useState(1);
   const [list, setList] = useState<Awaited<ReturnType<typeof loadInbox>> | null>(null);
   const [message, setMessage] = useState<NonNullable<Awaited<ReturnType<typeof openInboxMessage>>> | null>(null);
@@ -47,21 +69,21 @@ export function Inbox() {
   }
 
   return <>
-    <h2>Inbox</h2>
+    <h2>{text.inbox}</h2>
     {selected ? <>
-      <button type="button" className="store-account-back" disabled={loading} onClick={() => { setSelected(null); setMessage(null); }}><ChevronLeft size={18} aria-hidden /> Kembali ke daftar pesan</button>
-      {loading ? <InboxLoading detail /> : detailError ? <><p role="alert">Pesan belum dapat dibuka.</p><button type="button" className="store-account-back" onClick={() => void show(selected)}>Coba lagi</button></> : message && <article className="store-inbox-message">
+      <button type="button" className="store-account-back" disabled={loading} onClick={() => { setSelected(null); setMessage(null); }}><ChevronLeft size={18} aria-hidden /> {text.back}</button>
+      {loading ? <InboxLoading label={text.loadingMessage} /> : detailError ? <><p role="alert">{text.messageError}</p><button type="button" className="store-account-back" onClick={() => void show(selected)}>{text.retry}</button></> : message && <article className="store-inbox-message">
         <h3>{message.title}</h3>
-        <p className="store-verified-name">Admin ZEN MODS <VerifiedBadge /></p>
+        <p className="store-verified-name">Admin ZEN MODS <VerifiedBadge language={language} /></p>
         <p><time dateTime={message.sent_at}>{formatDate.format(new Date(message.sent_at))}</time></p>
         <p className="store-description">{message.body}</p>
       </article>}
-    </> : !list ? <InboxLoading /> : list.error ? <><p role="alert">Inbox belum dapat dimuat.</p><button type="button" className="store-account-back" onClick={() => { setList(null); setRetry((n) => n + 1); }}>Coba lagi</button></> : !list.messages?.length ? <p>Belum ada pesan.</p> : <ul className="store-inbox-list">{list.messages.map((row) => <li key={row.id}>
-      <button type="button" onClick={() => void show(row.id)}><Mail size={18} aria-hidden /><span><strong>{row.title}</strong><small><time dateTime={row.sent_at}>{formatDate.format(new Date(row.sent_at))}</time>{!row.read_at && ' · Belum dibaca'}</small></span></button>
+    </> : !list ? <InboxLoading label={text.loadingInbox} /> : list.error ? <><p role="alert">{text.inboxError}</p><button type="button" className="store-account-back" onClick={() => { setList(null); setRetry((n) => n + 1); }}>{text.retry}</button></> : !list.messages?.length ? <p>{text.empty}</p> : <ul className="store-inbox-list">{list.messages.map((row) => <li key={row.id}>
+      <button type="button" onClick={() => void show(row.id)}><Mail size={18} aria-hidden /><span><strong>{row.title}</strong><small><time dateTime={row.sent_at}>{formatDate.format(new Date(row.sent_at))}</time>{!row.read_at && ` · ${text.unread}`}</small></span></button>
     </li>)}</ul>}
-    {!selected && list?.messages && (page > 1 || list.hasNext) && <nav className="store-inbox-pages" aria-label="Halaman Inbox">
-      {page > 1 && <button type="button" className="store-account-back" onClick={() => { setList(null); setPage(page - 1); }}>Sebelumnya</button>}
-      {list.hasNext && <button type="button" className="store-account-back" onClick={() => { setList(null); setPage(page + 1); }}>Berikutnya</button>}
+    {!selected && list?.messages && (page > 1 || list.hasNext) && <nav className="store-inbox-pages" aria-label={text.pages}>
+      {page > 1 && <button type="button" className="store-account-back" onClick={() => { setList(null); setPage(page - 1); }}>{text.previous}</button>}
+      {list.hasNext && <button type="button" className="store-account-back" onClick={() => { setList(null); setPage(page + 1); }}>{text.next}</button>}
     </nav>}
   </>;
 }

@@ -11,6 +11,7 @@
   --text-secondary: #9aa2b1;
   --text-muted: #6c7484;
   --accent: #3b82f6;
+  --accent-contrast: #0e1014;
   --accent-hover: #2563eb;
   --accent-soft: #17253d;
   --accent-text: #93c5fd;
@@ -26,6 +27,27 @@
   --topbar-h: 60px;
   --bottom-nav-h: 66px;
   --section-gap: 28px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-base: #f2f5fa;
+  --bg-surface: #fff;
+  --bg-elevated: #e8eef6;
+  --bg-hover: #dce7f4;
+  --border: #ccd6e5;
+  --text-primary: #152030;
+  --text-secondary: #40516a;
+  --text-muted: #596981;
+  --accent: #1d5dd1;
+  --accent-contrast: #fff;
+  --accent-hover: #174ba9;
+  --accent-soft: #e0ebff;
+  --accent-text: #184aa0;
+  --star: #916000;
+  --success: #08734f;
+  --danger: #ba2635;
+  --cyan: #036987;
 }
 
 @theme inline {

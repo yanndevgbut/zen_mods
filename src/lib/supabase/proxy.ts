@@ -4,9 +4,14 @@ import type { Database } from './database.types';
 import { getSupabaseConfig } from './env';
 
 // Preserve refreshed cookies and prevent caching across users.
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, admin = false) {
   const config = getSupabaseConfig();
-  let response = NextResponse.next({ request });
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.set('x-zen-admin-ui', admin ? '1' : '0');
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = next();
   if (!config) return response;
 
   const supabase = createServerClient<Database>(config.url, config.key, {
@@ -17,7 +22,7 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set(name, value);
         }
         const previousCookies = response.cookies.getAll();
-        response = NextResponse.next({ request });
+        response = next();
         for (const cookie of previousCookies) response.cookies.set(cookie);
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);

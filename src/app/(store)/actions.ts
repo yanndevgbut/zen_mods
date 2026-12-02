@@ -9,31 +9,67 @@ import { verifyTurnstile } from '@/lib/turnstile';
 import { normalizeRequestLink } from '@/lib/request-link';
 import { createClient } from '@/lib/supabase/server';
 import { getMaintenanceStatus } from '@/lib/maintenance';
+import { getPreferences } from '@/lib/preferences-server';
+
+const actionCopy = {
+  id: {
+    maintenance: 'ZEN MODS sedang dalam pemeliharaan.',
+    invalidName: 'Isi nama tampilan dengan 1–100 karakter.',
+    accountUnavailable: 'Layanan akun belum tersedia.',
+    invalidSession: 'Sesi belum dapat diverifikasi. Masuk kembali atau coba lagi nanti.',
+    nameFailed: 'Nama tampilan gagal disimpan. Coba lagi.',
+    nameSaved: 'Nama tampilan tersimpan.',
+    invalidRequest: 'Isi nama aplikasi, bagian yang ingin dimodifikasi, dan deskripsi sesuai batas karakter.',
+    invalidLink: 'Masukkan link aplikasi yang valid dan diawali https://.',
+    requestUnavailable: 'Layanan request belum tersedia.',
+    requestSignIn: 'Masuk kembali untuk mengirim request.',
+    verificationFailed: 'Verifikasi keamanan gagal. Selesaikan tantangan baru lalu coba lagi.',
+    requestFailed: 'Request gagal dikirim. Coba lagi.',
+    requestSaved: 'Request dikirim dan menunggu tinjauan admin.',
+  },
+  en: {
+    maintenance: 'ZEN MODS is undergoing maintenance.',
+    invalidName: 'Enter a display name with 1–100 characters.',
+    accountUnavailable: 'Account services are currently unavailable.',
+    invalidSession: 'Could not verify your session. Sign in again or try later.',
+    nameFailed: 'Could not save your display name. Try again.',
+    nameSaved: 'Display name saved.',
+    invalidRequest: 'Enter the app name, what you want modified, and a description within the character limits.',
+    invalidLink: 'Enter a valid app link starting with https://.',
+    requestUnavailable: 'Mod requests are currently unavailable.',
+    requestSignIn: 'Sign in again to submit a request.',
+    verificationFailed: 'Security verification failed. Complete a new challenge and try again.',
+    requestFailed: 'Could not submit your request. Try again.',
+    requestSaved: 'Request submitted and awaiting admin review.',
+  },
+};
 
 export type ProfileResult = { status: 'idle' | 'error' | 'saved'; message: string };
 
 export async function saveDisplayName(_previous: ProfileResult, fields: FormData): Promise<ProfileResult> {
-  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: 'ZEN MODS sedang dalam pemeliharaan.' };
+  const copy = actionCopy[(await getPreferences()).language];
+  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: copy.maintenance };
   const value = fields.get('displayName');
   const name = typeof value === 'string' ? value.trim() : '';
   if (!name || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name)) {
-    return { status: 'error', message: 'Isi nama tampilan dengan 1–100 karakter.' };
+    return { status: 'error', message: copy.invalidName };
   }
 
   const supabase = await createClient();
-  if (!supabase) return { status: 'error', message: 'Layanan akun belum tersedia.' };
+  if (!supabase) return { status: 'error', message: copy.accountUnavailable };
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user || (await checkAccountStatus(supabase, user.id)).status !== 'active') return { status: 'error', message: 'Sesi belum dapat diverifikasi. Masuk kembali atau coba lagi nanti.' };
+  if (authError || !user || (await checkAccountStatus(supabase, user.id)).status !== 'active') return { status: 'error', message: copy.invalidSession };
 
   const { data, error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id).select('id').maybeSingle();
-  if (error || !data) return { status: 'error', message: 'Nama tampilan gagal disimpan. Coba lagi.' };
+  if (error || !data) return { status: 'error', message: copy.nameFailed };
 
   revalidatePath('/');
-  return { status: 'saved', message: 'Nama tampilan tersimpan.' };
+  return { status: 'saved', message: copy.nameSaved };
 }
 
 export async function submitModRequest(_previous: ProfileResult, fields: FormData): Promise<ProfileResult> {
-  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: 'ZEN MODS sedang dalam pemeliharaan.' };
+  const copy = actionCopy[(await getPreferences()).language];
+  if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: copy.maintenance };
   const text = (key: string) => {
     const value = fields.get(key);
     return typeof value === 'string' ? value.trim() : '';
@@ -43,28 +79,28 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   const mod_details = text('modDetails');
   const note = text('description');
   if (!app_name || app_name.length > 160 || !mod_details || mod_details.length > 1000 || !note || note.length > 2000) {
-    return { status: 'error', message: 'Isi nama aplikasi, bagian yang ingin dimodifikasi, dan deskripsi sesuai batas karakter.' };
+    return { status: 'error', message: copy.invalidRequest };
   }
-  if (!app_url) return { status: 'error', message: 'Masukkan link aplikasi yang valid dan diawali https://.' };
+  if (!app_url) return { status: 'error', message: copy.invalidLink };
 
   const supabase = await createClient();
-  if (!supabase) return { status: 'error', message: 'Layanan request belum tersedia.' };
+  if (!supabase) return { status: 'error', message: copy.requestUnavailable };
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user || user.is_anonymous) return { status: 'error', message: 'Masuk kembali untuk mengirim request.' };
+  if (authError || !user || user.is_anonymous) return { status: 'error', message: copy.requestSignIn };
 
   const account = await checkAccountStatus(supabase, user.id);
-  if (account.status !== 'active') return { status: 'error', message: 'Sesi belum dapat diverifikasi. Masuk kembali atau coba lagi nanti.' };
+  if (account.status !== 'active') return { status: 'error', message: copy.invalidSession };
 
   const origin = (await headers()).get('origin');
   const expectedOrigin = configuredAuthOrigin(origin);
   if (origin !== expectedOrigin || !await verifyTurnstile(fields.get('cf-turnstile-response'), 'mod_request', new URL(expectedOrigin).hostname)) {
-    return { status: 'error', message: 'Verifikasi keamanan gagal. Selesaikan tantangan baru lalu coba lagi.' };
+    return { status: 'error', message: copy.verificationFailed };
   }
   const backend = createBackendClient();
-  if (!backend) return { status: 'error', message: 'Layanan request belum tersedia.' };
+  if (!backend) return { status: 'error', message: copy.requestUnavailable };
   const { error } = await backend.rpc('submit_store_request', { caller_id: user.id, caller_session_id: account.sessionId, app_name, app_url, mod_details, note });
-  if (error) return { status: 'error', message: 'Request gagal dikirim. Coba lagi.' };
-  return { status: 'saved', message: 'Request dikirim dan menunggu tinjauan admin.' };
+  if (error) return { status: 'error', message: copy.requestFailed };
+  return { status: 'saved', message: copy.requestSaved };
 }
 
 async function inboxAccount() {
