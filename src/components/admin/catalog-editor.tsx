@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createAdminApp, readAdminDownloadOptions, saveAdminApp, type AdminDownloadOptions } from '@/app/admin/actions';
+import { createAdminApp, readAdminDownloadOptions, saveAdminApp, saveAdminAppLinks, type AdminDownloadOptions } from '@/app/admin/actions';
+import { catalogLinksChanged } from '@/lib/catalog-link-input';
 import { readAdminCategories } from '@/app/admin/categories/actions';
 import type { Category } from '@/app/admin/categories/queries';
 import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
@@ -18,7 +19,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
-  const [draft, setDraft] = useState<FormData>();
+  const [draft, setDraft] = useState<{ fields: FormData; links?: { appId: string; free: string | null; vip: string | null } }>();
   const downloadResult = loaded && loaded.id === appId ? loaded.result : undefined;
   const downloadOptions = appId ? downloadResult?.data : newDownloadOptions;
   const categories = categoryResult?.data;
@@ -48,7 +49,11 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
     if (submitting.current || draft || !canSave) return;
     const fields = new FormData(event.currentTarget);
     setError('');
-    if (!appId) { setDraft(fields); return; }
+    if (!appId) { setDraft({ fields }); return; }
+    if (downloadOptions?.releaseManaged === false && catalogLinksChanged(fields, downloadOptions)) {
+      setDraft({ fields, links: { appId, free: downloadOptions.free_url, vip: downloadOptions.vip_url } });
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     try {
@@ -122,12 +127,12 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
     <>
       {editor}
       {draft && <CatalogVerification
-        title="Verifikasi Tambah Mod"
-        description="Masukkan kode terbaru dari authenticator untuk menyimpan mod ini. Setiap penambahan mod memerlukan kode baru."
+        title={draft.links ? 'Verifikasi Perubahan Link' : 'Verifikasi Tambah Mod'}
+        description={draft.links ? 'Masukkan kode terbaru dari authenticator untuk mengubah link unduhan versi awal.' : 'Masukkan kode terbaru dari authenticator untuk menyimpan mod ini. Setiap penambahan mod memerlukan kode baru.'}
         submitLabel="Verifikasi dan Simpan"
         onBack={() => setDraft(undefined)}
-        onVerify={(verification) => createAdminApp(draft, verification)}
-        onSuccess={() => onSave(`${String(draft.get('name')).trim()} ditambahkan ke katalog`)}
+        onVerify={(verification) => draft.links ? saveAdminAppLinks(draft.links.appId, draft.fields, verification, draft.links) : createAdminApp(draft.fields, verification)}
+        onSuccess={() => onSave(`${String(draft.fields.get('name')).trim()} ${draft.links ? 'diperbarui' : 'ditambahkan ke katalog'}`)}
       />}
     </>
   );

@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
 import { normalizeDownloadLink } from '@/lib/download-links';
+import { catalogLinkInput } from '@/lib/catalog-link-input';
 import { createBackendClient } from '@/lib/supabase/backend';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
@@ -55,32 +56,39 @@ function parseApp(fields: FormData) {
 
 const invalidCategory = { ok: false, error: 'Kategori tidak tersedia. Kembali ke formulir dan pilih kategori lain.' } as const;
 
-function parseDownloadLinks(fields: FormData) {
+type CatalogLinkSnapshot = { free: string | null; vip: string | null };
+
+function parseDownloadLinks(fields: FormData, expected?: CatalogLinkSnapshot) {
+  const free = catalogLinkInput(fields, 'freeLink');
+  const vip = catalogLinkInput(fields, 'vipLink');
   let freeLink: string | null;
   let vipLink: string | null;
-  try { freeLink = normalizeDownloadLink(String(fields.get('freeLink') ?? ''), 'Free'); }
+  try { freeLink = free === expected?.free ? free : normalizeDownloadLink(free ?? '', 'Free'); }
   catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' } as const; }
-  try { vipLink = normalizeDownloadLink(String(fields.get('vipLink') ?? ''), 'VIP'); }
+  try { vipLink = vip === expected?.vip ? vip : normalizeDownloadLink(vip ?? '', 'VIP'); }
   catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' } as const; }
   return { ok: true, freeLink, vipLink } as const;
 }
 
-function parseCatalogSave(fields: FormData) {
+const invalidApp = { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' } as const;
+
+function parseCatalogSave(fields: FormData, expected?: CatalogLinkSnapshot) {
   const app = parseApp(fields);
-  if (!app) return { ok: false, error: 'Periksa data mod: kolom wajib, akses Free/VIP, ukuran file, maksimal 20 fitur, dan URL aset HTTP(S) atau path lokal.' } as const;
-  return { ...parseDownloadLinks(fields), app };
+  if (!app) return invalidApp;
+  return { ...parseDownloadLinks(fields, expected), app };
 }
 
 export async function saveAdminApp(id: string, fields: FormData): Promise<AdminMutation> {
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
   if (!validId(id)) return unchanged;
-  const parsed = parseCatalogSave(fields);
-  if (!parsed.ok) return parsed;
+  const app = parseApp(fields);
+  if (!app) return invalidApp;
   const { data, error } = await access.supabase.rpc('save_catalog_app', {
-    target_app_id: id, app_fields: parsed.app, free_link: parsed.freeLink, vip_link: parsed.vipLink, use_private_apk: null,
+    target_app_id: id, app_fields: app, free_link: catalogLinkInput(fields, 'freeLink'), vip_link: catalogLinkInput(fields, 'vipLink'), use_private_apk: null,
   });
   if (error?.code === '23503') return invalidCategory;
+  if (error?.code === 'ZC001') return { ok: false, error: 'Perubahan link unduhan perlu kode authenticator baru. Muat ulang editor dan coba lagi.' };
   if (error) return { ok: false, error: mutationFailure };
   return data ? saved(true) : unchanged;
 }
@@ -109,7 +117,7 @@ async function verifyCatalogMutation(access: Extract<Awaited<ReturnType<typeof g
   const backend = createBackendClient();
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!backend || !secret) return { ok: false, error: mutationFailure } as const;
-  // Keep the existing tag scope so create and release cannot replay each other's codes.
+  // Keep one replay scope across creation, publication, and link editing.
   const codeTag = createHmac('sha256', secret).update(`catalog-create:v1:${access.user.id}:${code}`).digest('hex');
   const challengeStartedAt = new Date().toISOString();
   const { data, error } = await access.supabase.auth.mfa.challengeAndVerify({ factorId, code });
@@ -119,6 +127,29 @@ async function verifyCatalogMutation(access: Extract<Awaited<ReturnType<typeof g
   if (claimsError || verified?.claims.sub !== access.user.id || verified.claims.aal !== 'aal2' || typeof sessionId !== 'string' || !validId(sessionId)) return inaccessible;
 
   return { ok: true, backend, actor: { actor_id: access.user.id, actor_session_id: sessionId, code_tag: codeTag, challenge_started_at: challengeStartedAt } } as const;
+}
+
+export async function saveAdminAppLinks(id: string, fields: FormData, verification: FormData, expected: CatalogLinkSnapshot): Promise<AdminMutation> {
+  const access = await getAdminAccess(false);
+  if (!access.ok) return inaccessible;
+  const validExpected = (value: unknown) => value === null || (typeof value === 'string' && value.length <= 2048);
+  if (!validId(id) || !expected || !validExpected(expected.free) || !validExpected(expected.vip)) return unchanged;
+  // The RPC checks these original values against the locked row before writing.
+  const parsed = parseCatalogSave(fields, expected);
+  if (!parsed.ok) return parsed;
+  const confirmed = await verifyCatalogMutation(access, verification);
+  if (!confirmed.ok) return confirmed;
+  const { data, error } = await confirmed.backend.rpc('save_catalog_app_links', {
+    ...confirmed.actor, target_app_id: id, app_fields: parsed.app,
+    free_link: parsed.freeLink, vip_link: parsed.vipLink, expected_free_link: expected.free, expected_vip_link: expected.vip,
+  });
+  if (error?.code === '42501') return inaccessible;
+  if (error) return { ok: false, error: mutationFailure };
+  if (data === 'expired') return expired;
+  if (data === 'reused') return reused;
+  if (data === 'invalid_category') return invalidCategory;
+  if (data === 'locked' || data === 'stale' || data === 'not_found') return unchanged;
+  return data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 
 export async function createAdminApp(fields: FormData, verification: FormData): Promise<AdminMutation> {

@@ -114,6 +114,7 @@ export type Database = {
       submit_store_request: { Args: { caller_id: string; caller_session_id: string; app_name: string; app_url: string; mod_details: string; note: string }; Returns: undefined };
       set_user_plan: { Args: { target_user_id: string; new_plan: Plan }; Returns: boolean };
       save_catalog_app: { Args: { target_app_id: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; use_private_apk: boolean | null }; Returns: string | null };
+      save_catalog_app_links: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; target_app_id: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; expected_free_link: string | null; expected_vip_link: string | null }; Returns: 'saved' | 'expired' | 'reused' | 'not_found' | 'locked' | 'stale' | 'invalid_category' | 'failed' };
       create_catalog_app: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null }; Returns: 'saved' | 'expired' | 'reused' | 'invalid_category' | 'failed' };
       list_app_releases: { Args: Record<never, never>; Returns: AppReleaseMetadata[] };
       has_app_release_updates: { Args: { target_app_id: string }; Returns: boolean };
