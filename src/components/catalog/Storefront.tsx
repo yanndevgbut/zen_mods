@@ -294,13 +294,19 @@ export function Storefront({ apps, releases, ratings, unavailable, account, cate
       {panel === 'search' && <><h2>{text.searchCatalog}</h2><SearchInput label={text.searchApps} value={mobileQuery} onChange={setMobileQuery} />{rows(findApps(mobileQuery), unavailable ? text.catalogError : text.noResults)}</>}
       {panel === 'profile' && <>
         <h2>{text.account}</h2>
-        {account ? <>
-          <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong><p>{account.email} · {text.plan} {account.plan}</p></div></div>
-          <div className="store-profile-group"><button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> {text.manage}</button><button type="button" onClick={() => openPanel('request')}><MessageSquare size={18} aria-hidden /> {text.request}</button></div>
+        {account ? <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong><p>{account.email} · {text.plan} {account.plan}</p></div></div>
+          : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> {text.googleSignIn}</Link>}
+        <div className="store-profile-group">
+          {account && <>
+            <button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> {text.manage}</button>
+            <button type="button" onClick={() => openPanel('request')}><MessageSquare size={18} aria-hidden /> {text.request}</button>
+          </>}
+          <button type="button" onClick={() => openPanel('settings')}><Settings size={18} aria-hidden /> {text.settings}</button>
+        </div>
+        {account && <>
           {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>{text.vipDashboard}</strong><span>{text.vipHint}</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> {text.signOut}</button></form>
-        </> : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> {text.googleSignIn}</Link>}
-        <div className="store-profile-group"><button type="button" onClick={() => openPanel('settings')}><Settings size={18} aria-hidden /> {text.settings}</button></div>
+        </>}
         <div className="store-profile-legal"><button onClick={() => openPanel('info')}>{text.privacy}</button></div>
       </>}
       {panel === 'settings' && <ProfileSettings preferences={preferences} back={() => openPanel('profile')} />}
