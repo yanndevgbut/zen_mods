@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, RefreshCw, Search, Settings, Tags, Upload, Users, X } from 'lucide-react';
+import { ArrowUpRight, Box, Check, Layers, LayoutGrid, Mail, Menu, MessageSquare, Plus, RefreshCw, Search, Settings, Tags, Users, X } from 'lucide-react';
 import { catalogStatuses } from '@/data/admin';
 import type { AppItem } from '@/types/app';
 
@@ -19,7 +19,6 @@ const links = [
   { href: '/admin/update-apps', label: 'Update Apps', icon: RefreshCw },
   { href: '/admin/categories', label: 'Kategori', icon: Tags },
   { href: '/admin/requests', label: 'Antrean Request', icon: MessageSquare },
-  { href: '/admin/mediafire', label: 'Upload ke MediaFire', icon: Upload },
   { href: '/admin/users', label: 'Pengguna', icon: Users },
   { href: '/admin/messages', label: 'Pesan', icon: Mail },
   { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
