@@ -1,0 +1,24 @@
+.screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+.status { display: grid; justify-items: center; gap: 24px; color: var(--text-secondary); }
+.scene { display: grid; place-items: center; width: 88px; height: 88px; perspective: 260px; }
+.cube { position: relative; display: block; width: 42px; height: 42px; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(34deg); animation: turn 2.4s ease-in-out 2; }
+.cube > span { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 26%, var(--bg-surface)); border: 1px solid var(--accent); }
+.cube > span:nth-child(1) { transform: translateZ(21px); }
+.cube > span:nth-child(2) { transform: rotateY(90deg) translateZ(21px); }
+.cube > span:nth-child(3) { transform: rotateY(180deg) translateZ(21px); }
+.cube > span:nth-child(4) { transform: rotateY(270deg) translateZ(21px); }
+.cube > span:nth-child(5) { transform: rotateX(90deg) translateZ(21px); background: var(--accent); }
+.cube > span:nth-child(6) { transform: rotateX(-90deg) translateZ(21px); }
+.english, :global(html[lang='en']) .indonesian { display: none; }
+:global(html[lang='en']) .english { display: inline; }
+@keyframes turn {
+  from { transform: rotateX(-24deg) rotateY(34deg); }
+  to { transform: rotateX(-24deg) rotateY(394deg); }
+}
+@media (prefers-reduced-motion: reduce) { .cube { animation: none; } }

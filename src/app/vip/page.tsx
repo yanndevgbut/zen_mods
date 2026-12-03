@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getStoreAccount } from '@/lib/supabase/auth';
 import { getAppReleases } from '@/lib/supabase/app-releases';
 import { VersionDownload } from '@/components/catalog/VersionDownload';
+import { getStoreCopy } from '@/components/catalog/store-copy';
 
 export const dynamic = 'force-dynamic';
 const copy = {
@@ -40,8 +41,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VipPage() {
   const supabase = await createClient({ readOnly: true });
   if (!supabase) redirect('/');
-  const account = await getStoreAccount(supabase);
-  if (account?.plan !== 'VIP') redirect('/');
+  const result = await getStoreAccount(supabase);
+  if (result.status === 'unavailable') {
+    const { language } = await getPreferences();
+    const text = getStoreCopy(language);
+    return <main id="main-content" className="mx-auto grid max-w-4xl gap-4 px-4 py-8">
+      <h1 className="text-2xl font-extrabold">{copy[language].heading}</h1>
+      <p role="status" className="text-secondary">{text.planUnavailable}</p>
+      <a href="/vip" className="min-h-11 w-fit content-center text-[var(--accent-text)]">{text.retry}</a>
+    </main>;
+  }
+  if (result.status !== 'ready' || result.account.plan !== 'VIP') redirect('/');
+  const { account } = result;
   const [{ data: apps, error }, releases, { language }] = await Promise.all([
     supabase.from('apps').select('id, slug, name, developer, version, size_mb').eq('status', 'Live').eq('access_plan', 'VIP').order('created_at', { ascending: false }),
     getAppReleases(supabase),
@@ -61,7 +72,7 @@ export default async function VipPage() {
       {error ? <p role="status" className="text-secondary">{text.loadError}</p> : !apps?.length ? <p className="text-secondary">{text.empty}</p> :
         <ul className="grid gap-3">{apps.map((app) => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
           <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-bold">{app.name}</h3><p className="text-sm text-secondary">{app.developer} · {app.version} · {app.size_mb} MB</p></div>
-          <VersionDownload slug={app.slug} name={app.name} releases={releases?.[app.id]} language={language} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Download size={16} aria-hidden /> {text.download}</VersionDownload>
+          <VersionDownload plan="VIP" slug={app.slug} name={app.name} releases={releases?.[app.id]} language={language} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Download size={16} aria-hidden /> {text.download}</VersionDownload>
         </li>)}</ul>}
     </section>
   </main>;

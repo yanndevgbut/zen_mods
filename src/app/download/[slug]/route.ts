@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { resolveAppDownload } from '@/lib/supabase/apk-signing';
 import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { normalizeDownloadLink } from '@/lib/download-links';
+import { parseExpectedPlan, resolveDownloadPlan } from '@/lib/download-plan';
 import { getMaintenanceStatus, maintenanceResponse } from '@/lib/maintenance';
 import { getPreferences } from '@/lib/preferences-server';
 
@@ -18,6 +19,9 @@ const copy = {
     planDenied: 'Paket akun tidak mengizinkan unduhan ini.',
     downloadUnavailable: 'Unduhan belum tersedia.',
     apkUnavailable: 'File APK tidak tersedia.',
+    invalidPlan: 'Paket unduhan tidak valid.',
+    planChanged: 'Paket akun berubah. Muat ulang katalog sebelum mengunduh.',
+    vipUnavailable: 'Unduhan VIP belum tersedia.',
   },
   en: {
     appNotFound: 'App not found.',
@@ -28,6 +32,9 @@ const copy = {
     planDenied: 'Your plan does not allow this download.',
     downloadUnavailable: 'Download is not available yet.',
     apkUnavailable: 'APK file is unavailable.',
+    invalidPlan: 'Invalid download plan.',
+    planChanged: 'Your plan changed. Reload the catalog before downloading.',
+    vipUnavailable: 'VIP download is not available yet.',
   },
 };
 
@@ -43,7 +50,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (settings.enabled) return maintenanceResponse(settings, request.method, await getPreferences());
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) return errorResponse('appNotFound', 404);
-  const releases = new URL(request.url).searchParams.getAll('release');
+  const query = new URL(request.url).searchParams;
+  const expectedPlan = parseExpectedPlan(query.getAll('plan'));
+  if (expectedPlan === 'invalid') return errorResponse('invalidPlan', 400);
+  const releases = query.getAll('release');
   const releaseId = releases[0] ?? null;
   if (releases.length > 1 || (releaseId !== null && (releaseId.length !== 36 || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(releaseId)))) {
     return errorResponse('releaseNotFound', 404);
@@ -61,12 +71,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const { download } = resolved;
   if (!download) return errorResponse(releaseId ? 'releaseNotFound' : 'appNotFound', 404);
   if (!download.allowed) return errorResponse('planDenied', 403);
+  // The link's expected plan detects stale UI only; the database still authorizes access.
+  const plan = resolveDownloadPlan(expectedPlan, download.plan);
+  if (plan === 'unavailable') return errorResponse('serviceUnavailable', 503);
+  if (plan === 'changed') return errorResponse('planChanged', 409);
   if (download.target_url) {
     try {
-      const url = normalizeDownloadLink(download.target_url, download.plan);
+      const url = normalizeDownloadLink(download.target_url, plan);
       if (url) return NextResponse.redirect(url, { status: 303, headers });
     } catch { /* Disabled or invalid legacy destination; only use configured private fallback. */ }
   }
+  if (plan === 'VIP') return errorResponse('vipUnavailable', 404);
   if (!download.object_path) return errorResponse('downloadUnavailable', 404);
   const signedUrl = await resolved.signLegacyApk();
   if (!signedUrl) return errorResponse('apkUnavailable', 404);

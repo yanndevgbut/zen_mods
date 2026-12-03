@@ -21,5 +21,5 @@ export default async function Home() {
   ]);
   const apps = result?.data?.map(toAppItem) ?? [];
   const ratings = await getModRatings(supabase, apps.map(({ id }) => id));
-  return <Storefront preferences={preferences} apps={apps} releases={releases} ratings={ratings} unavailable={!result || !!result.error} account={account} turnstileKey={turnstileSiteKey()} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
+  return <Storefront preferences={preferences} apps={apps} releases={releases} ratings={ratings} unavailable={!result || !!result.error} account={account.status === 'ready' ? account.account : null} accountUnavailable={account.status === 'unavailable'} turnstileKey={turnstileSiteKey()} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
 }

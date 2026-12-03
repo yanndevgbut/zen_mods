@@ -23,7 +23,7 @@ type MobileTab = Exclude<typeof mobileNav[number][0], 'search'>;
 const desktopNav = ['home', 'apps', 'games'] as const;
 type Tab = typeof desktopNav[number];
 type Panel = 'detail' | 'search' | 'profile' | 'account' | 'request' | 'inbox' | 'settings' | 'info';
-type Account = NonNullable<Awaited<ReturnType<typeof getStoreAccount>>>;
+type Account = Extract<Awaited<ReturnType<typeof getStoreAccount>>, { status: 'ready' }>['account'];
 
 function AccountAvatar({ account, size = 30 }: { account: Account | null; size?: number }) {
   const [failed, setFailed] = useState<string>();
@@ -193,7 +193,7 @@ function MarketplaceCard({ app, rating, onClick, language }: { app: AppItem; rat
   </button>;
 }
 
-export function Storefront({ apps, releases, ratings, unavailable, account, categoryNames, turnstileKey, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: Account | null; categoryNames: string[]; turnstileKey: string }) {
+export function Storefront({ apps, releases, ratings, unavailable, account, accountUnavailable, categoryNames, turnstileKey, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: Account | null; accountUnavailable: boolean; categoryNames: string[]; turnstileKey: string }) {
   const { language } = preferences;
   const text = getStoreCopy(language);
   const [tab, setTab] = useState<Tab>('home');
@@ -232,9 +232,10 @@ export function Storefront({ apps, releases, ratings, unavailable, account, cate
   };
   const download = (app: AppItem, large = false) => {
     const className = `store-download${large ? ' store-download-large' : ''}`;
+    if (accountUnavailable) return <button type="button" className={className} disabled>{text.planUnavailable}</button>;
     if (app.accessPlan === 'VIP' && account?.plan !== 'VIP') return <button className={className} disabled>{text.vipOnly}</button>;
     if (!account) return <Link className={className} href="/login">{large ? text.signInDownload : text.signIn}</Link>;
-    return <VersionDownload language={language} slug={app.slug} name={app.name} releases={releases?.[app.id]} className={className}>{large ? text.downloadApk : text.download}</VersionDownload>;
+    return <VersionDownload language={language} plan={account.plan} slug={app.slug} name={app.name} releases={releases?.[app.id]} className={className}>{large ? text.downloadApk : text.download}</VersionDownload>;
   };
   const rows = (items: AppItem[], empty: string) => items.length ? <div className="store-results">{items.map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div> : <p className="store-empty">{empty}</p>;
   const featured = filtered.filter((app) => app.featured);
@@ -255,6 +256,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, cate
       <div className="store-top-actions"><div className="store-desktop-search"><SearchInput label={text.searchApps} value={query} onChange={setQuery} onEnter={() => openSearch(query)} /></div><button className="store-icon-button store-search-trigger" aria-label={text.openSearch} onClick={() => openSearch()}><Search size={20} /></button>{account && <button className="store-icon-button store-inbox-trigger" aria-label={account.unreadCount ? text.unread(account.unreadCount) : text.openInbox} onClick={() => openPanel('inbox')}><Mail size={20} aria-hidden />{Boolean(account.unreadCount) && <span className="store-inbox-count" aria-hidden>{Math.min(account.unreadCount ?? 0, 99)}{(account.unreadCount ?? 0) > 99 ? '+' : ''}</span>}</button>}<button className="store-icon-button" aria-label={text.openProfile} onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-main">
+      {accountUnavailable && <div className="store-empty"><p role="status">{text.planUnavailable}</p><button type="button" className="store-download" onClick={() => window.location.reload()}>{text.retry}</button></div>}
       {tab === 'apps' ? <header className="store-market-head"><span className="store-market-mark"><Grid2X2 size={23} aria-hidden /></span><h1>{text.allApps}</h1></header> : <h1 className="sr-only">{text.catalog}</h1>}
       {!unavailable && <div className="store-categories no-scrollbar" role="group" aria-label={text.categoryFilter}>
         <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}><Grid2X2 size={15} aria-hidden />{text.all}</button>
@@ -295,6 +297,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, cate
       {panel === 'profile' && <>
         <h2>{text.account}</h2>
         {account ? <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong><p>{account.email} · {text.plan} {account.plan}</p></div></div>
+          : accountUnavailable ? <p role="status" className="store-empty">{text.planUnavailable}</p>
           : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> {text.googleSignIn}</Link>}
         <div className="store-profile-group">
           {account && <>
