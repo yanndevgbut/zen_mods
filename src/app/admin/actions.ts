@@ -1,14 +1,13 @@
 'use server';
 
-import { createHmac } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
 import { normalizeDownloadLink } from '@/lib/download-links';
 import { catalogLinkInput } from '@/lib/catalog-link-input';
-import { createBackendClient } from '@/lib/supabase/backend';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
 import { getAdminAccess } from './access';
+import { expired, reused, validId, verifyAdminMutation } from './verify-mutation';
 import { releaseLabelMaxLength, releaseLabelOptions, releaseVersionMaxLength } from './release-fields';
 
 type AppInsert = Database['public']['Tables']['apps']['Insert'];
@@ -17,7 +16,6 @@ export type AdminDownloadOptions =
   | { releaseManaged: true };
 const inaccessible = { ok: false, error: 'Akses Super Admin tidak dapat diverifikasi.' } as const;
 const unchanged = { ok: false, error: 'Tidak ada perubahan tersimpan. Data mungkin sudah berubah; muat ulang halaman.' } as const;
-const validId = (id: unknown) => typeof id === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
 
 function saved(catalog = false): AdminMutation {
   revalidatePath(catalog ? '/' : '/admin', 'layout');
@@ -102,33 +100,6 @@ export async function readAdminCatalogFactors(): Promise<AdminResult<AdminCatalo
   return { data: factors.map(({ id, friendly_name }, index) => ({ id, name: friendly_name || `Authenticator ${index + 1}` })) };
 }
 
-const expired = { ok: false, error: 'Kode tidak cocok atau sudah kedaluwarsa. Tunggu kode baru lalu coba lagi.' } as const;
-const reused = { ok: false, error: 'Kode sudah digunakan untuk penyimpanan. Tunggu kode baru lalu coba lagi.' } as const;
-
-async function verifyCatalogMutation(access: Extract<Awaited<ReturnType<typeof getAdminAccess>>, { ok: true }>, verification: FormData) {
-  const code = verification.get('code');
-  const factorId = verification.get('factorId');
-  if (typeof code !== 'string' || code.length !== 6 || /[^0-9]/.test(code)) return { ok: false, error: 'Masukkan enam digit dari aplikasi authenticator.' } as const;
-  if (typeof factorId !== 'string' || !validId(factorId) || !access.user.factors?.some((factor) =>
-    factor.id === factorId && factor.factor_type === 'totp' && factor.status === 'verified')) {
-    return { ok: false, error: 'Pilih authenticator yang sudah terdaftar.' } as const;
-  }
-
-  const backend = createBackendClient();
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!backend || !secret) return { ok: false, error: mutationFailure } as const;
-  // Keep one replay scope across creation, publication, and link editing.
-  const codeTag = createHmac('sha256', secret).update(`catalog-create:v1:${access.user.id}:${code}`).digest('hex');
-  const challengeStartedAt = new Date().toISOString();
-  const { data, error } = await access.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error || data?.user?.id !== access.user.id) return expired;
-  const { data: verified, error: claimsError } = await access.supabase.auth.getClaims(data.access_token);
-  const sessionId = verified?.claims.session_id;
-  if (claimsError || verified?.claims.sub !== access.user.id || verified.claims.aal !== 'aal2' || typeof sessionId !== 'string' || !validId(sessionId)) return inaccessible;
-
-  return { ok: true, backend, actor: { actor_id: access.user.id, actor_session_id: sessionId, code_tag: codeTag, challenge_started_at: challengeStartedAt } } as const;
-}
-
 export async function saveAdminAppLinks(id: string, fields: FormData, verification: FormData, expected: CatalogLinkSnapshot): Promise<AdminMutation> {
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
@@ -137,7 +108,7 @@ export async function saveAdminAppLinks(id: string, fields: FormData, verificati
   // The RPC checks these original values against the locked row before writing.
   const parsed = parseCatalogSave(fields, expected);
   if (!parsed.ok) return parsed;
-  const confirmed = await verifyCatalogMutation(access, verification);
+  const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
   const { data, error } = await confirmed.backend.rpc('save_catalog_app_links', {
     ...confirmed.actor, target_app_id: id, app_fields: parsed.app,
@@ -157,7 +128,7 @@ export async function createAdminApp(fields: FormData, verification: FormData): 
   if (!access.ok) return inaccessible;
   const parsed = parseCatalogSave(fields);
   if (!parsed.ok) return parsed;
-  const confirmed = await verifyCatalogMutation(access, verification);
+  const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
   const slug = parsed.app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
 
@@ -184,7 +155,7 @@ export async function publishAdminAppRelease(id: string, fields: FormData, verif
   const links = parseDownloadLinks(fields);
   if (!links.ok) return links;
   if (!links.freeLink || !links.vipLink) return { ok: false, error: 'Link Free dan link VIP wajib diisi untuk setiap rilis.' };
-  const confirmed = await verifyCatalogMutation(access, verification);
+  const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
   const result = await confirmed.backend.rpc('publish_app_release', {
     ...confirmed.actor, target_app_id: id, release_version: version, release_label: label,

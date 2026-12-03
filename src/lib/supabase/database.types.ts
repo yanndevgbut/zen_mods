@@ -107,6 +107,8 @@ export type Database = {
       get_mod_ratings: { Args: { app_ids: string[] }; Returns: { app_id: string; average_score: number; vote_count: number; own_score: number | null }[] };
       rate_mod: { Args: { target_app_id: string; new_score: number }; Returns: undefined };
       send_inbox_message: { Args: { target_user_id: string; message_title: string; message_body: string }; Returns: string };
+      count_inbox_broadcast_recipients: { Args: Record<PropertyKey, never>; Returns: number };
+      send_inbox_broadcast: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; request_id: string; message_title: string; message_body: string }; Returns: { status: 'sent' | 'expired' | 'reused' | 'invalid' | 'conflict'; recipient_count: number }[] };
       mark_inbox_message_read: { Args: { message_id: string }; Returns: string | null };
       list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null; banned: boolean; moderation_protected: boolean })[] };
       get_active_account_session: { Args: { expected_user_id: string }; Returns: string | null };
