@@ -85,7 +85,8 @@ Pengunjung melihat rata-rata dan jumlah penilaian pada mod `Live`. Akun login da
 
 ### Link unduhan eksternal
 
-- Isi **Link Free** dan **Link VIP** saat menambah atau mengedit aplikasi atau menerbitkan rilis. Secara bawaan, Link Free menerima HTTPS dari `sfl.gl` dan `move2link.co`. Jika `DOWNLOAD_FREE_HOSTS` sudah diset di Vercel, nilainya menggantikan daftar bawaan. Tambahkan hostname persis dari shortlink ke daftar yang ada, pisahkan dengan koma, tanpa `https://` atau path, lalu deploy ulang. Jika variabel sengaja diisi kosong, link eksternal Free dinonaktifkan. Link VIP tetap hanya menerima HTTPS di `mediafire.com` atau `www.mediafire.com`.
+- **Link Free** dan **Link VIP** menerima URL HTTPS dari domain publik, termasuk Google Drive, MEGA, Dropbox, MediaFire, dan shortlink. HTTP, alamat IP, dan hostname lokal ditolak. `DOWNLOAD_FREE_HOSTS` tidak lagi dipakai. Server tidak membuka URL tujuan; browser diarahkan setelah paket diverifikasi. Akses ke file di luar ZEN MODS tetap mengikuti aturan hosting tujuan.
+- Sebelum deploy, terapkan migrasi `20261204100000_public_https_download_links.sql` agar database menerima Link VIP non-MediaFire untuk rilis awal dan rilis baru.
 - Server memilih link berdasarkan paket akun. Akun Free tidak menerima link VIP, dan tidak bisa mengunduh aplikasi khusus VIP. Link kosong atau tidak valid menghasilkan **Unduhan belum tersedia**, kecuali fallback APK privat diaktifkan dan tersedia. Aplikasi lama yang belum punya konfigurasi link tetap memakai APK privat yang sudah ditautkan.
 - Link publik dari penyedia eksternal dapat dibagikan setelah pengguna menerimanya. Gunakan APK privat jika akses file perlu benar-benar dibatasi.
 

@@ -77,7 +77,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (plan === 'changed') return errorResponse('planChanged', 409);
   if (download.target_url) {
     try {
-      const url = normalizeDownloadLink(download.target_url, plan);
+      const url = normalizeDownloadLink(download.target_url);
       if (url) return NextResponse.redirect(url, { status: 303, headers });
     } catch { /* Disabled or invalid legacy destination; only use configured private fallback. */ }
   }

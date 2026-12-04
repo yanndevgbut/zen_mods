@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseExpectedPlan, resolveDownloadPlan } from '../src/lib/download-plan.ts';
 import { appDownloadPath } from '../src/types/app-release.ts';
-import { normalizeDownloadLink } from '../src/lib/download-links.ts';
 
 const version = 'a0493747-2fed-44f3-906f-38b708cbcef8';
 
@@ -22,11 +21,4 @@ test('unknown and stale plans never supply a download plan', () => {
   assert.equal(resolveDownloadPlan('VIP', null), 'unavailable');
   assert.equal(resolveDownloadPlan('Free', 'Free'), 'Free');
   assert.equal(resolveDownloadPlan(null, 'VIP'), 'VIP');
-});
-
-test('verified VIP plan still rejects a Free URL even for a legacy request', () => {
-  const plan = resolveDownloadPlan(null, 'VIP');
-  assert.equal(plan, 'VIP');
-  assert.throws(() => normalizeDownloadLink('https://move2link.co/7e9a74a', plan));
-  assert.equal(normalizeDownloadLink('https://www.mediafire.com/file/example', plan), 'https://www.mediafire.com/file/example');
 });

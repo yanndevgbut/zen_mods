@@ -71,8 +71,8 @@ function ReleaseEditor({ app, onClose, onPublished }: { app: ReleaseApp; onClose
             </select>
           </label>
           <label className="za-field za-full" hidden={label !== 'custom'}>Label kustom<input name="customLabel" className="za-input" maxLength={releaseLabelMaxLength} required={label === 'custom'} disabled={label !== 'custom'} /></label>
-          <label className="za-field za-full">Link Free<input name="freeLink" className="za-input" type="url" maxLength={2048} required placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan link HTTPS dari domain yang diizinkan, seperti SFL atau Move2Link.</span></label>
-          <label className="za-field za-full">Link VIP (MediaFire)<input name="vipLink" className="za-input" type="url" maxLength={2048} required placeholder="https://www.mediafire.com/…" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan HTTPS dari MediaFire.</span></label>
+          <label className="za-field za-full">Link Free<input name="freeLink" className="za-input" type="url" maxLength={2048} required placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan HTTPS dari domain publik.</span></label>
+          <label className="za-field za-full">Link VIP<input name="vipLink" className="za-input" type="url" maxLength={2048} required placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan HTTPS dari domain publik.</span></label>
           <div className="za-dialog-actions za-full">
             <button className="za-button za-secondary" type="button" onClick={onClose}>Batal</button>
             <button className="za-button za-primary" type="submit">Lanjut ke verifikasi</button>

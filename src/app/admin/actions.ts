@@ -61,10 +61,10 @@ function parseDownloadLinks(fields: FormData, expected?: CatalogLinkSnapshot) {
   const vip = catalogLinkInput(fields, 'vipLink');
   let freeLink: string | null;
   let vipLink: string | null;
-  try { freeLink = free === expected?.free ? free : normalizeDownloadLink(free ?? '', 'Free'); }
-  catch { return { ok: false, error: 'Gunakan URL HTTPS dari domain SFL yang terdaftar di DOWNLOAD_FREE_HOSTS.' } as const; }
-  try { vipLink = vip === expected?.vip ? vip : normalizeDownloadLink(vip ?? '', 'VIP'); }
-  catch { return { ok: false, error: 'Link VIP harus berupa URL HTTPS dari MediaFire.' } as const; }
+  try { freeLink = free === expected?.free ? free : normalizeDownloadLink(free ?? ''); }
+  catch { return { ok: false, error: 'Link Free harus memakai HTTPS dan domain publik.' } as const; }
+  try { vipLink = vip === expected?.vip ? vip : normalizeDownloadLink(vip ?? ''); }
+  catch { return { ok: false, error: 'Link VIP harus memakai HTTPS dan domain publik.' } as const; }
   return { ok: true, freeLink, vipLink } as const;
 }
 
