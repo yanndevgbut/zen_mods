@@ -2,15 +2,16 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useActionState, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Check, Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, UserRound, X } from 'lucide-react';
+import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, UserRound, X } from 'lucide-react';
+import { catalogAppPath } from '@/lib/catalog-path';
 import { saveDisplayName, submitModRequest, type ProfileResult } from '@/app/(store)/actions';
 import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { ModRatings, ModRatingSummary } from '@/lib/supabase/mod-ratings';
-import { ModRating, RatingStars } from './ModRating';
+import { RatingStars } from './ModRating';
+import { AppDownload, AppIcon, VipBadge } from './AppControls';
 import type { AppItem } from '@/types/app';
 import type { AppReleases } from '@/types/app-release';
-import { VersionDownload } from './VersionDownload';
 import { Inbox } from './Inbox';
 import { VerifiedBadge } from './VerifiedBadge';
 import { Turnstile } from '@/components/Turnstile';
@@ -22,7 +23,7 @@ const mobileNav = [['home', House], ['apps', Grid2X2], ['search', Search]] as co
 type MobileTab = Exclude<typeof mobileNav[number][0], 'search'>;
 const desktopNav = ['home', 'apps', 'games'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'detail' | 'search' | 'profile' | 'account' | 'request' | 'inbox' | 'settings' | 'info';
+type Panel = 'search' | 'profile' | 'account' | 'request' | 'inbox' | 'settings' | 'info';
 type Account = Extract<Awaited<ReturnType<typeof getStoreAccount>>, { status: 'ready' }>['account'];
 
 function AccountAvatar({ account, size = 30 }: { account: Account | null; size?: number }) {
@@ -83,16 +84,6 @@ function RequestMod({ back, siteKey, preferences }: { back: () => void; siteKey:
   </>;
 }
 
-function VipBadge({ label }: { label: string }) {
-  return <span className="store-vip-badge">{label}</span>;
-}
-
-function AppIcon({ app, size }: { app: AppItem; size: number }) {
-  const [failed, setFailed] = useState('');
-  return app.icon && failed !== app.icon
-    ? <Image className="store-app-icon" src={app.icon} alt="" width={size} height={size} unoptimized onError={() => setFailed(app.icon)} />
-    : <span className="store-app-icon store-placeholder" style={{ width: size, height: size }}><Layers3 size={size * .4} /></span>;
-}
 function Banner({ app }: { app: AppItem }) {
   const [failed, setFailed] = useState('');
   return <span className="store-banner">{app.banner && failed !== app.banner
@@ -126,34 +117,6 @@ function Rail({ title, mode, children, text, controls = false }: { title: string
 }
 function Dialog({ panel, close, children, title, closeLabel }: { panel: Panel; close: () => void; children: ReactNode; title: string; closeLabel: string }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const drag = useRef<{ id: number; start: number } | null>(null);
-
-  function startDrag(event: PointerEvent<HTMLSpanElement>) {
-    if (!event.isPrimary || event.button !== 0 || drag.current) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, start: event.clientY };
-    ref.current?.setAttribute('data-dragging', '');
-  }
-
-  function moveDrag(event: PointerEvent<HTMLSpanElement>) {
-    const current = drag.current;
-    if (!current || current.id !== event.pointerId) return;
-    ref.current?.style.setProperty('--detail-drag-y', `${Math.max(0, event.clientY - current.start)}px`);
-  }
-
-  function endDrag(event: PointerEvent<HTMLSpanElement>, released: boolean) {
-    const current = drag.current;
-    const dialog = ref.current;
-    if (!current || current.id !== event.pointerId || !dialog) return;
-    drag.current = null;
-    if (released && event.clientY - current.start >= 96) {
-      close();
-      return;
-    }
-    dialog.removeAttribute('data-dragging');
-    dialog.style.removeProperty('--detail-drag-y');
-  }
 
   useEffect(() => {
     const el = ref.current;
@@ -166,15 +129,15 @@ function Dialog({ panel, close, children, title, closeLabel }: { panel: Panel; c
     return () => { el.close(); document.body.style.overflow = old; if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); };
   }, []);
   return <dialog ref={ref} className={`store-dialog store-dialog-${panel}`} aria-label={title} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
-    <div className="store-dialog-body"><div className="store-dialog-top">{panel === 'detail' && <span className="store-drag" aria-hidden onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={(event) => endDrag(event, true)} onPointerCancel={(event) => endDrag(event, false)} onLostPointerCapture={(event) => endDrag(event, false)} />} <button className="store-icon-button" aria-label={closeLabel} onClick={close}><X size={21} /></button></div>{children}</div>
+    <div className="store-dialog-body"><div className="store-dialog-top"><button className="store-icon-button" aria-label={closeLabel} onClick={close}><X size={21} /></button></div>{children}</div>
   </dialog>;
 }
 function SearchInput({ value, onChange, onEnter, label }: { value: string; onChange: (value: string) => void; onEnter?: () => void; label: string }) {
   return <label className="store-search"><Search size={18} aria-hidden /><input type="search" aria-label={label} placeholder={label} value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onEnter?.(); }} /></label>;
 }
-function AppRow({ app, rating, onClick, language }: { app: AppItem; rating?: ModRatingSummary; onClick: () => void; language: Language }) {
+function AppRow({ app, rating, language }: { app: AppItem; rating?: ModRatingSummary; language: Language }) {
   const text = getStoreCopy(language);
-  return <button className="store-app-row" onClick={onClick}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><RatingStars language={language} rating={rating} /> <span>· {app.sizeMb} MB</span></span></span></button>;
+  return <Link className="store-app-row" href={catalogAppPath(app.slug)} prefetch={false}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><RatingStars language={language} rating={rating} /> <span>· {app.sizeMb} MB</span></span></span></Link>;
 }
 
 function findMatches(apps: AppItem[], term: string, language: Language) {
@@ -182,15 +145,15 @@ function findMatches(apps: AppItem[], term: string, language: Language) {
   return apps.filter((app) => [app.name, app.developer, app.category, app.highlight, ...app.features].join(' ').toLocaleLowerCase(language).includes(query));
 }
 
-function MarketplaceCard({ app, rating, onClick, language }: { app: AppItem; rating?: ModRatingSummary; onClick: () => void; language: Language }) {
+function MarketplaceCard({ app, rating, language }: { app: AppItem; rating?: ModRatingSummary; language: Language }) {
   const text = getStoreCopy(language);
-  return <button type="button" className="store-market-card" onClick={onClick}>
+  return <Link className="store-market-card" href={catalogAppPath(app.slug)} prefetch={false}>
     <span className="store-market-card-main"><AppIcon app={app} size={56} /><span className="store-market-card-copy">
       <strong>{app.name}</strong><span className="store-market-developer">{app.developer}</span>
       <span className="store-market-card-meta"><RatingStars language={language} rating={rating} />{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}</span>
     </span></span>
     <span className="store-market-card-footer"><span className="store-market-version">{app.version}</span><span>{app.sizeMb} MB</span></span>
-  </button>;
+  </Link>;
 }
 
 export function Storefront({ apps, releases, ratings, unavailable, account, accountUnavailable, categoryNames, turnstileKey, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: Account | null; accountUnavailable: boolean; categoryNames: string[]; turnstileKey: string }) {
@@ -203,7 +166,6 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
   const [mobileQuery, setMobileQuery] = useState('');
   const [panel, setPanel] = useState<Panel | null>(null);
   const [opener, setOpener] = useState<HTMLElement | null>(null);
-  const [active, setActive] = useState('');
   const live = apps.filter((app) => app.status === 'Live');
   const displayedCategories = [...new Set([...categoryNames, ...live.map((app) => app.category)])];
   const inTab = live.filter((app) => tab === 'apps' ? app.kind === 'app' : tab === 'games' ? app.kind === 'game' : true);
@@ -222,32 +184,22 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
     });
   };
   const openSearch = (term = '') => { setMobileQuery(term); openPanel('search'); };
-  const selected = live.find((app) => app.id === active);
-  const latestRelease = selected ? releases?.[selected.id]?.[0] : undefined;
-  const openApp = useCallback((app: AppItem) => { setActive(app.id); openPanel('detail'); }, [openPanel]);
   const selectTab = (next: Tab) => { setTab(next); setCategory(null); setQuery(''); };
   const selectMobileTab = (next: MobileTab) => {
     if (next !== tab) setMobileTransition((previous) => ({ target: next, sequence: (previous?.sequence ?? 0) + 1 }));
     selectTab(next);
   };
-  const download = (app: AppItem, large = false) => {
-    const className = `store-download${large ? ' store-download-large' : ''}`;
-    if (accountUnavailable) return <button type="button" className={className} disabled>{text.planUnavailable}</button>;
-    if (app.accessPlan === 'VIP' && account?.plan !== 'VIP') return <button className={className} disabled>{text.vipOnly}</button>;
-    if (!account) return <Link className={className} href="/login">{large ? text.signInDownload : text.signIn}</Link>;
-    return <VersionDownload language={language} plan={account.plan} slug={app.slug} name={app.name} releases={releases?.[app.id]} className={className}>{large ? text.downloadApk : text.download}</VersionDownload>;
-  };
-  const rows = (items: AppItem[], empty: string) => items.length ? <div className="store-results">{items.map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div> : <p className="store-empty">{empty}</p>;
+  const rows = (items: AppItem[], empty: string) => items.length ? <div className="store-results">{items.map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} />)}</div> : <p className="store-empty">{empty}</p>;
   const featured = filtered.filter((app) => app.featured);
   const editor = filtered.filter((app) => app.editor);
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
     {!!featured.length && <Rail title={text.featured} text={text} mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
-      <button className="store-hero-open" onClick={() => openApp(app)} aria-label={text.view(app.name)}><Banner app={app} /></button><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div>{download(app)}</div>
+      <Link className="store-hero-open" href={catalogAppPath(app.slug)} prefetch={false} aria-label={text.view(app.name)}><Banner app={app} /></Link><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div><AppDownload app={app} language={language} plan={account?.plan ?? null} accountUnavailable={accountUnavailable} releases={releases?.[app.id]} /></div>
     </article>)}</Rail>}
-    <Rail title={text.explore} text={text} mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} />)}</div>)}</Rail>
-    {!!editor.length && <Rail title={text.editor} text={text} mode="editor" controls>{editor.map((app) => <button className="store-editor-card" key={app.id} onClick={() => openApp(app)}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span></span></span></button>)}</Rail>}
-    {!!popular.length && <Rail title={text.popular} text={text} mode="popular" controls>{popular.map((app) => <button key={app.id} className="store-popular" onClick={() => openApp(app)}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<RatingStars language={language} rating={ratings[app.id]} /></button>)}</Rail>}
+    <Rail title={text.explore} text={text} mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} />)}</div>)}</Rail>
+    {!!editor.length && <Rail title={text.editor} text={text} mode="editor" controls>{editor.map((app) => <Link className="store-editor-card" key={app.id} href={catalogAppPath(app.slug)} prefetch={false}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span></span></span></Link>)}</Rail>}
+    {!!popular.length && <Rail title={text.popular} text={text} mode="popular" controls>{popular.map((app) => <Link key={app.id} className="store-popular" href={catalogAppPath(app.slug)} prefetch={false}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<RatingStars language={language} rating={ratings[app.id]} /></Link>)}</Rail>}
   </> : <p className="store-empty">{text.noCategory}</p>;
   return <div className="store-shell">
     <header className="store-header"><div className="store-wrap store-topbar">
@@ -263,7 +215,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
         {displayedCategories.map((name) => <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}><Layers3 size={15} aria-hidden />{name}</button>)}
       </div>}
       {unavailable ? <p role="status" className="store-empty">{text.catalogError}</p> : tab === 'apps' ? (
-        marketApps.length ? <ul className="store-market-grid" aria-label={text.appList}>{marketApps.map((app) => <li key={app.id}><MarketplaceCard language={language} app={app} rating={ratings[app.id]} onClick={() => openApp(app)} /></li>)}</ul>
+        marketApps.length ? <ul className="store-market-grid" aria-label={text.appList}>{marketApps.map((app) => <li key={app.id}><MarketplaceCard language={language} app={app} rating={ratings[app.id]} /></li>)}</ul>
           : <p className="store-empty">{query.trim() ? text.noAppsMatch : text.noApps}</p>
       ) : query.trim() ? <section className="store-section"><h2>{text.results}</h2>{rows(findMatches(filtered, query, language), text.noResults)}</section> : renderCatalog()}
       <footer className="store-footer"><span>ZEN MODS</span><button onClick={() => openPanel('info')}>{text.privacy}</button></footer>
@@ -284,15 +236,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
         </button>
       ))}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'detail' ? selected?.name ?? text.appDetail : panel === 'search' ? text.searchCatalog : panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'request' ? text.request : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
-      {panel === 'detail' && (selected ? <>
-        <div className="store-detail-head"><AppIcon app={selected} size={68} /><div><h2>{selected.name}</h2><p>{selected.developer}</p><small>{latestRelease?.version ?? selected.version}{latestRelease && !latestRelease.initial ? ` · ${latestRelease.label}` : ''}</small></div></div>
-        {selected.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}
-        {download(selected, true)}
-        <dl className="store-metrics"><div><dt>{text.rating}</dt><dd><RatingStars language={language} rating={ratings[selected.id]} /></dd></div><div><dt>{text.size}</dt><dd>{selected.sizeMb} MB</dd></div><div><dt>{text.category}</dt><dd>{selected.category}</dd></div></dl>
-        <ModRating language={language} key={selected.id} appId={selected.id} rating={ratings[selected.id]} signedIn={!!account} />
-        <h3>{text.features}</h3><ul className="store-features">{selected.features.map((feature, index) => <li key={`${feature}-${index}`}><Check size={17} />{feature}</li>)}</ul><h3>{text.aboutApp}</h3><p className="store-description">{selected.description}</p>
-      </> : <p>{text.modUnavailable}</p>)}
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'search' ? text.searchCatalog : panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'request' ? text.request : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
       {panel === 'search' && <><h2>{text.searchCatalog}</h2><SearchInput label={text.searchApps} value={mobileQuery} onChange={setMobileQuery} />{rows(findApps(mobileQuery), unavailable ? text.catalogError : text.noResults)}</>}
       {panel === 'profile' && <>
         <h2>{text.account}</h2>

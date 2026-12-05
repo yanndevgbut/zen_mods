@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
 import { normalizeDownloadLink } from '@/lib/download-links';
 import { catalogLinkInput } from '@/lib/catalog-link-input';
+import { newCatalogSlug } from '@/lib/catalog-path';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
 import { getAdminAccess } from './access';
@@ -130,7 +131,7 @@ export async function createAdminApp(fields: FormData, verification: FormData): 
   if (!parsed.ok) return parsed;
   const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
-  const slug = parsed.app.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 100).replace(/-$/, '') || 'mod';
+  const slug = newCatalogSlug(parsed.app.name);
 
   const result = await confirmed.backend.rpc('create_catalog_app', {
     ...confirmed.actor, app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink,

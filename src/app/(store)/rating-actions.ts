@@ -45,11 +45,11 @@ export async function saveModRating(appId: string, _previous: RatingResult, fiel
 
   const { error } = await supabase.rpc('rate_mod', { target_app_id: appId, new_score: Number(score) });
   if (error?.code === '23505') {
-    revalidatePath('/');
+    revalidatePath('/', 'layout');
     return { status: 'error', message: copy.duplicate };
   }
   if (error) return { status: 'error', message: copy.failed };
 
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
   return { status: 'saved', message: copy.saved };
 }

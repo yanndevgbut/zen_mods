@@ -130,11 +130,13 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-dialog-profile, .store-dialog-account, .store-dialog-settings, .store-dialog-request, .store-dialog-inbox, .store-dialog-search { inset: 0; height: 100dvh; max-height: none; border-radius: 0; }
 .store-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); }
 .store-dialog-top { display: flex; justify-content: end; align-items: center; position: relative; }
-.store-dialog-detail { translate: 0 var(--detail-drag-y, 0px); transition: translate .2s ease-out; }
-.store-dialog-detail[data-dragging] { transition: none; }
-.store-drag { position: absolute; inset: 0 auto 0 50%; width: 96px; translate: -50% 0; display: grid; place-items: center; touch-action: none; user-select: none; cursor: grab; }
-.store-drag::before { content: ''; width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--text-muted); }
-.store-dialog-detail[data-dragging] .store-drag { cursor: grabbing; }
+.store-detail-page { width: min(100%, 720px); min-height: calc(100dvh - var(--topbar-h)); display: grid; align-content: start; gap: 8px; padding-block: 12px calc(32px + env(safe-area-inset-bottom)); }
+.store-detail-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: clamp(16px, 4vw, 32px); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.store-detail-card h1 { font-size: clamp(1.4rem, 4vw, 2.1rem); font-weight: 800; line-height: 1.2; }
+.store-detail-card h2 { font-weight: 700; margin-block-end: 6px; }
+.store-detail-card p { color: var(--text-secondary); font-size: .9rem; }
+.store-detail-card > .store-vip-badge { justify-self: start; }
+@media (prefers-reduced-motion: no-preference) { .store-detail-card { animation: store-enter .25s var(--ease-spring) both; } }
 .store-dialog h2 { font-size: 1.15rem; font-weight: 800; }
 .store-dialog h3 { font-size: .93rem; font-weight: 700; }
 .store-dialog p { color: var(--text-secondary); font-size: .85rem; }
@@ -230,6 +232,5 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 }
 @media (prefers-reduced-motion: reduce) {
   .store-section-hero, .store-dialog[open] { animation: none; }
-  .store-dialog-detail { transition: none; }
   .store-hero-card, .store-editor-card, .store-app-row, .store-popular { transform: none !important; }
 }

@@ -14,4 +14,4 @@ export async function proxy(request: NextRequest) {
 }
 
 // Callback checks its server-issued OAuth intent before handling maintenance exceptions.
-export const config = { matcher: ['/', '/admin/:path*', '/auth/admin-mfa', '/auth/admin-login', '/auth/google', '/auth/logout', '/login', '/vip', '/download/:path*'] };
+export const config = { matcher: ['/', '/:slug([a-z0-9-]+)', '/apps/:slug([a-z0-9-]+)', '/admin/:path*', '/auth/admin-mfa', '/auth/admin-login', '/auth/google', '/auth/logout', '/login', '/vip', '/download/:path*'] };
