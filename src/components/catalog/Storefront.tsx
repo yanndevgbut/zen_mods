@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, UserRound, X } from 'lucide-react';
-import { catalogAppPath } from '@/lib/catalog-path';
+import { CatalogAppLink } from './CatalogAppLink';
 import { saveDisplayName, submitModRequest, type ProfileResult } from '@/app/(store)/actions';
 import type { getStoreAccount } from '@/lib/supabase/auth';
 import type { ModRatings, ModRatingSummary } from '@/lib/supabase/mod-ratings';
@@ -137,7 +137,7 @@ function SearchInput({ value, onChange, onEnter, label }: { value: string; onCha
 }
 function AppRow({ app, rating, language }: { app: AppItem; rating?: ModRatingSummary; language: Language }) {
   const text = getStoreCopy(language);
-  return <Link className="store-app-row" href={catalogAppPath(app.slug)} prefetch={false}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><RatingStars language={language} rating={rating} /> <span>· {app.sizeMb} MB</span></span></span></Link>;
+  return <CatalogAppLink className="store-app-row" slug={app.slug} language={language}><AppIcon app={app} size={56} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-ellipsis">{app.category} · {app.highlight}</span><span className="store-meta"><RatingStars language={language} rating={rating} /> <span>· {app.sizeMb} MB</span></span></span></CatalogAppLink>;
 }
 
 function findMatches(apps: AppItem[], term: string, language: Language) {
@@ -147,13 +147,13 @@ function findMatches(apps: AppItem[], term: string, language: Language) {
 
 function MarketplaceCard({ app, rating, language }: { app: AppItem; rating?: ModRatingSummary; language: Language }) {
   const text = getStoreCopy(language);
-  return <Link className="store-market-card" href={catalogAppPath(app.slug)} prefetch={false}>
+  return <CatalogAppLink className="store-market-card" slug={app.slug} language={language}>
     <span className="store-market-card-main"><AppIcon app={app} size={56} /><span className="store-market-card-copy">
       <strong>{app.name}</strong><span className="store-market-developer">{app.developer}</span>
       <span className="store-market-card-meta"><RatingStars language={language} rating={rating} />{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}</span>
     </span></span>
     <span className="store-market-card-footer"><span className="store-market-version">{app.version}</span><span>{app.sizeMb} MB</span></span>
-  </Link>;
+  </CatalogAppLink>;
 }
 
 export function Storefront({ apps, releases, ratings, unavailable, account, accountUnavailable, categoryNames, turnstileKey, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: Account | null; accountUnavailable: boolean; categoryNames: string[]; turnstileKey: string }) {
@@ -195,11 +195,11 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
     {!!featured.length && <Rail title={text.featured} text={text} mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
-      <Link className="store-hero-open" href={catalogAppPath(app.slug)} prefetch={false} aria-label={text.view(app.name)}><Banner app={app} /></Link><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div><AppDownload app={app} language={language} plan={account?.plan ?? null} accountUnavailable={accountUnavailable} releases={releases?.[app.id]} /></div>
+      <CatalogAppLink className="store-hero-open" slug={app.slug} language={language} label={text.view(app.name)}><Banner app={app} /></CatalogAppLink><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div><AppDownload app={app} language={language} plan={account?.plan ?? null} accountUnavailable={accountUnavailable} releases={releases?.[app.id]} /></div>
     </article>)}</Rail>}
     <Rail title={text.explore} text={text} mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} />)}</div>)}</Rail>
-    {!!editor.length && <Rail title={text.editor} text={text} mode="editor" controls>{editor.map((app) => <Link className="store-editor-card" key={app.id} href={catalogAppPath(app.slug)} prefetch={false}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span></span></span></Link>)}</Rail>}
-    {!!popular.length && <Rail title={text.popular} text={text} mode="popular" controls>{popular.map((app) => <Link key={app.id} className="store-popular" href={catalogAppPath(app.slug)} prefetch={false}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<RatingStars language={language} rating={ratings[app.id]} /></Link>)}</Rail>}
+    {!!editor.length && <Rail title={text.editor} text={text} mode="editor" controls>{editor.map((app) => <CatalogAppLink className="store-editor-card" key={app.id} slug={app.slug} language={language}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span></span></span></CatalogAppLink>)}</Rail>}
+    {!!popular.length && <Rail title={text.popular} text={text} mode="popular" controls>{popular.map((app) => <CatalogAppLink key={app.id} className="store-popular" slug={app.slug} language={language}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<RatingStars language={language} rating={ratings[app.id]} /></CatalogAppLink>)}</Rail>}
   </> : <p className="store-empty">{text.noCategory}</p>;
   return <div className="store-shell">
     <header className="store-header"><div className="store-wrap store-topbar">
