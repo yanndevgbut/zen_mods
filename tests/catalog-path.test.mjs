@@ -9,7 +9,7 @@ test('normal apps use their stored slug at the root', () => {
 });
 
 test('reserved paths stay reserved without stranding existing apps', () => {
-  for (const slug of ['admin', 'apps', 'auth', 'download', 'login', 'vip']) {
+  for (const slug of ['admin', 'apps', 'auth', 'download', 'login', 'request', 'vip']) {
     assert.equal(isReservedCatalogSlug(slug), true);
     assert.equal(catalogAppPath(slug), `/apps/${slug}`);
     assert.equal(newCatalogSlug(slug), `${slug}-mod`);

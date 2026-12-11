@@ -1,4 +1,4 @@
-const reservedSlugs = new Set(['admin', 'apps', 'auth', 'download', 'login', 'vip']);
+const reservedSlugs = new Set(['admin', 'apps', 'auth', 'download', 'login', 'request', 'vip']);
 
 export function isCatalogSlug(slug: string) {
   return slug.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
