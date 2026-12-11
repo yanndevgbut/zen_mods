@@ -49,8 +49,6 @@
 .store-rail-hero > * { width: var(--hero-width); }
 .store-featured-track { position: relative; }
 .store-featured-track > [inert] { display: grid; }
-.store-rail-actions .store-rotation-button { min-height: 44px; padding-inline: 8px; border-radius: var(--radius-sm); font-size: .78rem; font-weight: 700; }
-.store-rail-actions .store-rotation-button:hover { background: var(--bg-hover); }
 @media (prefers-reduced-motion: reduce) { .store-featured-track { scroll-behavior: auto; } }
 .store-rail-stack > * { width: var(--stack-width); }
 .store-rail-editor > * { width: var(--editor-width); }

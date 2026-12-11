@@ -20,7 +20,6 @@ function closestPoint(points: number[], left: number) {
 export function FeaturedRail({ cards, autoplay, blocked, text }: { cards: ReactNode[]; autoplay: boolean; blocked: boolean; text: StoreCopy }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [reducedMotion, setReducedMotion] = useState(true);
-  const [paused, setPaused] = useState(false);
   const [bounds, setBounds] = useState({ start: true, end: true });
   const loop = autoplay && !reducedMotion && cards.length > 1;
   const title = text.featured;
@@ -62,7 +61,7 @@ export function FeaturedRail({ cards, autoplay, blocked, text }: { cards: ReactN
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || !loop || paused || blocked) return;
+    if (!track || !loop || blocked) return;
     let timer: number | undefined;
     let pointerDown = false;
     let visible = false;
@@ -96,7 +95,7 @@ export function FeaturedRail({ cards, autoplay, blocked, text }: { cards: ReactN
       window.removeEventListener('pointercancel', endPointer);
       document.removeEventListener('visibilitychange', schedule);
     };
-  }, [blocked, cards.length, loop, paused]);
+  }, [blocked, cards.length, loop]);
 
   const shift = (direction: number) => {
     const track = trackRef.current;
@@ -111,7 +110,6 @@ export function FeaturedRail({ cards, autoplay, blocked, text }: { cards: ReactN
     <div className="store-section-head">
       <h2>{title}</h2>
       <div className="store-rail-actions">
-        {loop && <button type="button" className="store-rotation-button" onClick={() => setPaused(!paused)}>{paused ? text.resumeFeatured : text.pauseFeatured}</button>}
         <button type="button" className="store-icon-button" aria-label={text.scrollLeft(title)} disabled={bounds.start} onClick={() => shift(-1)}><ChevronLeft size={18} aria-hidden /></button>
         <button type="button" className="store-icon-button" aria-label={text.scrollRight(title)} disabled={bounds.end} onClick={() => shift(1)}><ChevronRight size={18} aria-hidden /></button>
       </div>
