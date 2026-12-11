@@ -26,7 +26,7 @@ export async function AppDetail({ app, supabase }: { app: AppItem; supabase: Awa
       <Link href="/" className="store-brand"><Image src="/zen.svg" alt="" width={32} height={32} unoptimized /> ZEN MODS</Link>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-detail-page">
-      <Link href="/" className="store-account-back"><ChevronLeft size={18} aria-hidden />{text.catalog}</Link>
+      <Link href="/" className="store-account-back"><ChevronLeft size={18} aria-hidden />{language === 'id' ? 'Kembali' : 'Back'}</Link>
       <article className="store-detail-card">
         <header className="store-detail-head">
           <AppIcon app={app} size={68} />

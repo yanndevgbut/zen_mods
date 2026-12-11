@@ -202,9 +202,10 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-switcher button { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 44px; text-align: start; border-top: 1px solid var(--border); }
 .store-switcher span { color: var(--text-secondary); font-size: .74rem; }
 .store-profile-group { overflow: hidden; }
-.store-profile-group button { display: flex; align-items: center; gap: 10px; padding: 8px 13px; min-height: 44px; width: 100%; text-align: start; font-size: .9rem; font-weight: 600; }
-.store-profile-group button + button { border-top: 1px solid var(--border); }
-.store-profile-group button:hover, .store-switcher button:hover { background: var(--bg-hover); }
+.store-profile-group > :is(button, a) { display: flex; align-items: center; gap: 10px; padding: 8px 13px; min-height: 44px; width: 100%; text-align: start; font-size: .9rem; font-weight: 600; }
+.store-profile-group > :is(button, a) + :is(button, a) { border-top: 1px solid var(--border); }
+.store-profile-group > :is(button, a):hover, .store-switcher button:hover { background: var(--bg-hover); }
+.store-profile-group > a:focus-visible { outline-offset: -3px; }
 .store-profile-group svg { flex: none; color: var(--text-secondary); }
 .store-profile-actions button:first-child svg { color: var(--accent-text); }
 .store-profile-actions button:nth-child(2) svg { color: var(--cyan); }

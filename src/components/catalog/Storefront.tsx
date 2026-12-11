@@ -22,7 +22,7 @@ const mobileNav = [['home', House], ['apps', Grid2X2], ['search', Search]] as co
 type MobileTab = Exclude<typeof mobileNav[number][0], 'search'>;
 const desktopNav = ['home', 'apps', 'games'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'search' | 'profile' | 'account' | 'request' | 'inbox' | 'settings' | 'info';
+type Panel = 'search' | 'profile' | 'account' | 'inbox' | 'settings' | 'info';
 
 function ManageAccount({ account, back, language }: { account: StoreAccount; back: () => void; language: Language }) {
   const text = getStoreCopy(language);
@@ -42,8 +42,6 @@ function ManageAccount({ account, back, language }: { account: StoreAccount; bac
     <p>{text.photoHint}</p>
   </>;
 }
-
-import { RequestMod } from './RequestMod';
 
 function Banner({ app }: { app: AppItem }) {
   const [failed, setFailed] = useState('');
@@ -117,7 +115,7 @@ function MarketplaceCard({ app, rating, language }: { app: AppItem; rating?: Mod
   </CatalogAppLink>;
 }
 
-export function Storefront({ apps, releases, ratings, unavailable, account, accountUnavailable, categoryNames, turnstileKey, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: StoreAccount | null; accountUnavailable: boolean; categoryNames: string[]; turnstileKey: string }) {
+export function Storefront({ apps, releases, ratings, unavailable, account, accountUnavailable, categoryNames, preferences }: { preferences: Preferences; apps: AppItem[]; releases: AppReleases | null; ratings: ModRatings; unavailable: boolean; account: StoreAccount | null; accountUnavailable: boolean; categoryNames: string[] }) {
   const { language } = preferences;
   const text = getStoreCopy(language);
   const [tab, setTab] = useState<Tab>('home');
@@ -197,7 +195,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
         </button>
       ))}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'search' ? text.searchCatalog : panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'request' ? text.request : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'search' ? text.searchCatalog : panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
       {panel === 'search' && <><h2>{text.searchCatalog}</h2><SearchInput label={text.searchApps} value={mobileQuery} onChange={setMobileQuery} />{rows(findApps(mobileQuery), unavailable ? text.catalogError : text.noResults)}</>}
       {panel === 'profile' && <>
         <h2>{text.account}</h2>
@@ -207,7 +205,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
         <div className="store-profile-group">
           {account && <>
             <button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> {text.manage}</button>
-            <button type="button" onClick={() => openPanel('request')}><MessageSquare size={18} aria-hidden /> {text.request}</button>
+            <Link href="/request"><MessageSquare size={18} aria-hidden /> {text.request}</Link>
           </>}
           <button type="button" onClick={() => openPanel('settings')}><Settings size={18} aria-hidden /> {text.settings}</button>
         </div>
@@ -219,7 +217,6 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
       </>}
       {panel === 'settings' && <ProfileSettings preferences={preferences} back={() => openPanel('profile')} />}
       {panel === 'account' && account && <ManageAccount language={language} account={account} back={() => openPanel('profile')} />}
-      {panel === 'request' && account && <RequestMod preferences={preferences} siteKey={turnstileKey} />}
       {panel === 'inbox' && account && <Inbox language={language} />}
       {panel === 'info' && <><h2>{text.privacy}</h2><p>{text.privacyText}</p></>}
     </Dialog>}

@@ -4,7 +4,6 @@ import { getStoreAccount } from '@/lib/supabase/auth';
 import { toAppItem } from '@/lib/supabase/catalog';
 import { getModRatings } from '@/lib/supabase/mod-ratings';
 import { createClient } from '@/lib/supabase/server';
-import { turnstileSiteKey } from '@/lib/turnstile';
 import { getPreferences } from '@/lib/preferences-server';
 import './store.css';
 
@@ -21,5 +20,5 @@ export default async function Home() {
   ]);
   const apps = result?.data?.map(toAppItem) ?? [];
   const ratings = await getModRatings(supabase, apps.map(({ id }) => id));
-  return <Storefront preferences={preferences} apps={apps} releases={releases} ratings={ratings} unavailable={!result || !!result.error} account={account.status === 'ready' ? account.account : null} accountUnavailable={account.status === 'unavailable'} turnstileKey={turnstileSiteKey()} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
+  return <Storefront preferences={preferences} apps={apps} releases={releases} ratings={ratings} unavailable={!result || !!result.error} account={account.status === 'ready' ? account.account : null} accountUnavailable={account.status === 'unavailable'} categoryNames={categories?.data?.map(({ name }) => name) ?? []} />;
 }
