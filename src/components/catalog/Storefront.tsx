@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, X } from 'lucide-react';
 import { CatalogAppLink } from './CatalogAppLink';
+import { FeaturedRail } from './FeaturedRail';
 import { AccountAvatar, type StoreAccount } from './AccountAvatar';
 import { saveDisplayName, type ProfileResult } from '@/app/(store)/actions';
 import type { ModRatings, ModRatingSummary } from '@/lib/supabase/mod-ratings';
@@ -153,9 +154,9 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
   const editor = filtered.filter((app) => app.editor);
   const popular = filtered.filter((app) => app.popular);
   const renderCatalog = () => filtered.length ? <>
-    {!!featured.length && <Rail title={text.featured} text={text} mode="hero" controls>{featured.map((app) => <article className="store-hero-card" key={app.id}>
+    {!!featured.length && <FeaturedRail key={JSON.stringify(featured.map(({ id }) => id))} text={text} autoplay={preferences.featuredAutoplay} blocked={panel !== null} cards={featured.map((app) => <article className="store-hero-card" key={app.id}>
       <CatalogAppLink className="store-hero-open" slug={app.slug} language={language} label={text.view(app.name)}><Banner app={app} /></CatalogAppLink><div className="store-hero-footer"><AppIcon app={app} size={42} /><div className="store-hero-name"><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta"><span className="store-ellipsis">{app.developer}</span><span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span><span className="store-meta store-ellipsis">{releases?.[app.id]?.[0]?.version ?? app.version}</span></div><AppDownload app={app} language={language} plan={account?.plan ?? null} accountUnavailable={accountUnavailable} releases={releases?.[app.id]} /></div>
-    </article>)}</Rail>}
+    </article>)} />}
     <Rail title={text.explore} text={text} mode="stack" controls>{Array.from({ length: Math.ceil(filtered.length / 3) }, (_, i) => <div key={i} className="store-stack">{filtered.slice(i * 3, i * 3 + 3).map((app) => <AppRow language={language} key={app.id} app={app} rating={ratings[app.id]} />)}</div>)}</Rail>
     {!!editor.length && <Rail title={text.editor} text={text} mode="editor" controls>{editor.map((app) => <CatalogAppLink className="store-editor-card" key={app.id} slug={app.slug} language={language}><Banner app={app} /><span className="store-editor-footer"><AppIcon app={app} size={38} /><span className="store-app-row-copy"><strong>{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<span className="store-meta">{app.category}<span aria-hidden>·</span><RatingStars language={language} rating={ratings[app.id]} /></span></span></span></CatalogAppLink>)}</Rail>}
     {!!popular.length && <Rail title={text.popular} text={text} mode="popular" controls>{popular.map((app) => <CatalogAppLink key={app.id} className="store-popular" slug={app.slug} language={language}><AppIcon app={app} size={104} /><strong className="store-ellipsis">{app.name}</strong>{app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}<RatingStars language={language} rating={ratings[app.id]} /></CatalogAppLink>)}</Rail>}

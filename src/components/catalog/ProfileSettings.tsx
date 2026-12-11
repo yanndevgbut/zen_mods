@@ -31,6 +31,13 @@ export function ProfileSettings({ preferences, back }: { preferences: Preference
         <label><input type="radio" name="theme" value="dark" checked={draft.theme === 'dark'} onChange={() => setDraft({ ...draft, theme: 'dark' })} required /> {text.dark}</label>
         <label><input type="radio" name="theme" value="light" checked={draft.theme === 'light'} onChange={() => setDraft({ ...draft, theme: 'light' })} /> {text.light}</label>
       </fieldset>
+      <fieldset disabled={pending}>
+        <label className="store-autoplay-option">
+          <span>{text.featuredAutoplay}</span>
+          <input type="checkbox" role="switch" checked={draft.featuredAutoplay} onChange={(event) => setDraft({ ...draft, featuredAutoplay: event.target.checked })} />
+        </label>
+        <input type="hidden" name="featuredAutoplay" value={draft.featuredAutoplay ? 'on' : 'off'} />
+      </fieldset>
       <button className="store-download store-download-large" disabled={pending}>{pending ? text.saving : text.save}</button>
       {result !== null && <p role={result ? 'status' : 'alert'}>{result ? text.saved : text.failed}</p>}
     </form>

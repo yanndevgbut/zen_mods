@@ -47,6 +47,11 @@
 .store-rail { display: flex; gap: var(--rail-gap); overflow: auto hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-block: 5px; }
 .store-rail > * { scroll-snap-align: start; flex: 0 0 auto; min-width: 0; }
 .store-rail-hero > * { width: var(--hero-width); }
+.store-featured-track { position: relative; }
+.store-featured-track > [inert] { display: grid; }
+.store-rail-actions .store-rotation-button { min-height: 44px; padding-inline: 8px; border-radius: var(--radius-sm); font-size: .78rem; font-weight: 700; }
+.store-rail-actions .store-rotation-button:hover { background: var(--bg-hover); }
+@media (prefers-reduced-motion: reduce) { .store-featured-track { scroll-behavior: auto; } }
 .store-rail-stack > * { width: var(--stack-width); }
 .store-rail-editor > * { width: var(--editor-width); }
 .store-rail-popular > * { width: var(--compact-width); }
@@ -166,6 +171,11 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-preference-form legend { margin-bottom: 6px; font-size: .85rem; font-weight: 700; }
 .store-preference-form label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
 .store-preference-form label:has(:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.store-preference-form .store-autoplay-option { justify-content: space-between; }
+.store-preference-form input[role='switch'] { appearance: none; flex: none; width: 40px; height: 24px; min-height: 0; padding: 2px; border-radius: 99px; border-color: var(--text-secondary); cursor: inherit; }
+.store-autoplay-option input::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--text-secondary); }
+.store-autoplay-option input:checked { border-color: var(--accent-text); }
+.store-autoplay-option input:checked::before { translate: 16px; background: var(--accent-text); }
 .store-preference-form input[type='radio'] { appearance: auto; flex: none; width: 1rem; height: 1rem; min-height: 0; padding: 0; accent-color: var(--accent); }
 .store-verified-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; overflow-wrap: anywhere; }
 .store-verified { flex: none; width: 22px; height: 22px; object-fit: contain; }
