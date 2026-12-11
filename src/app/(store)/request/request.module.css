@@ -1,0 +1,12 @@
+.page {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  padding: clamp(20px, 6vw, 64px) 16px 32px;
+}
+
+.page h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+}

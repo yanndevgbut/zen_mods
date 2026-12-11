@@ -8,7 +8,7 @@ import { Turnstile } from '@/components/Turnstile';
 import type { Preferences } from '@/lib/preferences';
 import { getStoreCopy } from './store-copy';
 
-export function RequestMod({ siteKey, preferences }: { siteKey: string; preferences: Preferences }) {
+export function RequestMod({ siteKey, preferences, standalone = false }: { siteKey: string; preferences: Preferences; standalone?: boolean }) {
   const text = getStoreCopy(preferences.language);
   const [attempt, setAttempt] = useState(0);
   const [token, setToken] = useState('');
@@ -23,8 +23,10 @@ export function RequestMod({ siteKey, preferences }: { siteKey: string; preferen
   const [draft, setDraft] = useState({ appName: '', appUrl: '', modDetails: '', description: '' });
   const update = (field: keyof typeof draft, value: string) => setDraft((previous) => ({ ...previous, [field]: value }));
   return <>
-    <Link href="/" className="store-account-back"><ChevronLeft size={18} aria-hidden /> {text.back}</Link>
-    <h2>Request Mod</h2>
+    {!standalone && <>
+      <Link href="/" className="store-account-back"><ChevronLeft size={18} aria-hidden /> {text.back}</Link>
+      <h2>Request Mod</h2>
+    </>}
     {result.status === 'saved' ? <p role="status">{result.message}</p> : <form action={submit} className="store-account-form">
       <label>{text.appName} <input name="appName" value={draft.appName} onChange={(event) => update('appName', event.target.value)} maxLength={160} required /></label>
       <label>{text.appLink} <input name="appUrl" type="url" value={draft.appUrl} onChange={(event) => update('appUrl', event.target.value)} placeholder="https://…" maxLength={2048} required /></label>
