@@ -30,7 +30,11 @@ export async function AppDetail({ app, supabase }: { app: AppItem; supabase: Awa
       <article className="store-detail-card">
         <header className="store-detail-head">
           <AppIcon app={app} size={68} />
-          <div><h1>{app.name}</h1><p>{app.developer}</p><small>{latestRelease?.version ?? app.version}{latestRelease && !latestRelease.initial ? ` · ${latestRelease.label}` : ''}</small></div>
+          <div>
+            <h1>{app.name}</h1><p>{app.developer}</p>
+            <small>{latestRelease?.version ?? app.version}{latestRelease && !latestRelease.initial ? ` · ${latestRelease.label}` : ''}</small>
+            {latestRelease?.uploaderDisplayName && <p>{language === 'id' ? 'Diunggah oleh' : 'Uploaded by'} <bdi>{latestRelease.uploaderDisplayName}</bdi></p>}
+          </div>
         </header>
         {app.accessPlan === 'VIP' && <VipBadge label={text.vipOnly} />}
         <AppDownload app={app} language={language} plan={plan} accountUnavailable={account.status === 'unavailable'} releases={appReleases} large />

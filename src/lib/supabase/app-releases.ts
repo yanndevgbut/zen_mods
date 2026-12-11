@@ -17,6 +17,7 @@ export async function getAppReleases(supabase: Awaited<ReturnType<typeof createC
     for (const row of data) {
       (releases[row.app_id] ??= []).push({
         id: row.id, version: row.version, label: row.label, publishedAt: row.published_at, initial: row.is_initial,
+        uploaderDisplayName: row.uploader_display_name ?? null,
       });
     }
     if (data.length < pageSize) return releases;

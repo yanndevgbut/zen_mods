@@ -124,22 +124,31 @@ export async function saveAdminAppLinks(id: string, fields: FormData, verificati
   return data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 
+const missingUploaderName = { ok: false, error: 'Atur nama tampilan di Profil sebelum menampilkan username pada rilis.' } as const;
+
+function hasUploaderName(value: string | null) {
+  return Boolean(value?.trim()) && !/[\p{Cc}\p{Cf}]/u.test(value ?? '');
+}
+
 export async function createAdminApp(fields: FormData, verification: FormData): Promise<AdminMutation> {
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
   const parsed = parseCatalogSave(fields);
   if (!parsed.ok) return parsed;
+  const showUploader = fields.get('showUploader') === 'on';
+  if (showUploader && !hasUploaderName(access.displayName)) return missingUploaderName;
   const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
   const slug = newCatalogSlug(parsed.app.name);
 
   const result = await confirmed.backend.rpc('create_catalog_app', {
-    ...confirmed.actor, app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink,
+    ...confirmed.actor, app_fields: { ...parsed.app, slug }, free_link: parsed.freeLink, vip_link: parsed.vipLink, show_uploader: showUploader,
   });
   if (result.error) return { ok: false, error: mutationFailure };
   if (result.data === 'expired') return expired;
   if (result.data === 'reused') return reused;
   if (result.data === 'invalid_category') return invalidCategory;
+  if (result.data === 'missing_uploader_name') return missingUploaderName;
   return result.data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 
@@ -156,17 +165,20 @@ export async function publishAdminAppRelease(id: string, fields: FormData, verif
   const links = parseDownloadLinks(fields);
   if (!links.ok) return links;
   if (!links.freeLink || !links.vipLink) return { ok: false, error: 'Link Free dan link VIP wajib diisi untuk setiap rilis.' };
+  const showUploader = fields.get('showUploader') === 'on';
+  if (showUploader && !hasUploaderName(access.displayName)) return missingUploaderName;
   const confirmed = await verifyAdminMutation(access, verification);
   if (!confirmed.ok) return confirmed;
   const result = await confirmed.backend.rpc('publish_app_release', {
     ...confirmed.actor, target_app_id: id, release_version: version, release_label: label,
-    free_link: links.freeLink, vip_link: links.vipLink,
+    free_link: links.freeLink, vip_link: links.vipLink, show_uploader: showUploader,
   });
   if (result.error?.code === '42501') return inaccessible;
   if (result.error) return { ok: false, error: mutationFailure };
   if (result.data === 'expired') return expired;
   if (result.data === 'reused') return reused;
   if (result.data === 'not_found') return unchanged;
+  if (result.data === 'missing_uploader_name') return missingUploaderName;
   return result.data === 'saved' ? saved(true) : { ok: false, error: mutationFailure };
 }
 

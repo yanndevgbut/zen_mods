@@ -114,6 +114,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
             <label><input type="checkbox" name="popular" defaultChecked={app?.popular} /> Populer</label>
           </div>
         </details>
+        {!app && <label className="za-full"><input type="checkbox" name="showUploader" /> Tampilkan username saya di detail mod</label>}
         {error && <p className="za-form-error za-full" role="alert">{error}</p>}
         <div className="za-dialog-actions za-full">
           <button className="za-button za-secondary" type="button" onClick={onClose} disabled={busy}>Batal</button>

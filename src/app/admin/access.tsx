@@ -21,7 +21,7 @@ export const getAdminIdentity = cache(async (readOnly = true) => {
   if (error) return { ok: false, unavailable: true } as const;
   if (profile?.role !== 'Super Admin') return { ok: false, unavailable: false } as const;
 
-  return { ok: true, supabase, user, name: profile.display_name || user.email || 'Super Admin' } as const;
+  return { ok: true, supabase, user, displayName: profile.display_name, name: profile.display_name || user.email || 'Super Admin' } as const;
 });
 
 export const getAdminAccess = cache(async (readOnly = true) => {

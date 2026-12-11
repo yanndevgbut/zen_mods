@@ -4,6 +4,7 @@ export type AppRelease = {
   label: string;
   publishedAt: string;
   initial: boolean;
+  uploaderDisplayName: string | null;
 };
 
 export type AppReleases = Record<string, AppRelease[] | undefined>;
