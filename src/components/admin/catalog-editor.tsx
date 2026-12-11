@@ -10,7 +10,7 @@ import type { AppItem } from '@/types/app';
 import { CatalogVerification } from './catalog-verification';
 import { AdminDialog } from './dialog';
 
-const newDownloadOptions: AdminDownloadOptions = { releaseManaged: false, free_url: null, vip_url: null };
+const newDownloadOptions: AdminDownloadOptions = { releaseManaged: false, free_url: null, vip_url: null, uploader: null };
 
 export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose: () => void; onSave: (message: string) => void }) {
   const appId = app?.id;
@@ -50,6 +50,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
     const fields = new FormData(event.currentTarget);
     setError('');
     if (!appId) { setDraft({ fields }); return; }
+    if (fields.has('showUploader') === downloadOptions?.uploader?.visible) fields.delete('uploaderReleaseId');
     if (downloadOptions?.releaseManaged === false && catalogLinksChanged(fields, downloadOptions)) {
       setDraft({ fields, links: { appId, free: downloadOptions.free_url, vip: downloadOptions.vip_url } });
       return;
@@ -114,7 +115,13 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
             <label><input type="checkbox" name="popular" defaultChecked={app?.popular} /> Populer</label>
           </div>
         </details>
-        {!app && <label className="za-full"><input type="checkbox" name="showUploader" /> Tampilkan username saya di detail mod</label>}
+        {!app ? <label className="za-full"><input type="checkbox" name="showUploader" /> Tampilkan username saya di detail mod</label> : downloadOptions && (
+          <div className="za-full">
+            {downloadOptions.uploader?.can_show && <input type="hidden" name="uploaderReleaseId" value={downloadOptions.uploader.release_id} />}
+            <label><input type="checkbox" name="showUploader" defaultChecked={downloadOptions.uploader?.visible} disabled={!downloadOptions.uploader?.can_show} aria-describedby="za-uploader-help" /> Tampilkan username pengunggah asli</label>
+            <p id="za-uploader-help" className="za-sub">{downloadOptions.uploader?.can_show ? 'Hanya untuk rilis terbaru di halaman detail mod.' : 'Username pengunggah asli tidak tercatat.'}</p>
+          </div>
+        )}
         {error && <p className="za-form-error za-full" role="alert">{error}</p>}
         <div className="za-dialog-actions za-full">
           <button className="za-button za-secondary" type="button" onClick={onClose} disabled={busy}>Batal</button>

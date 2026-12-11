@@ -12,9 +12,11 @@ import { expired, reused, validId, verifyAdminMutation } from './verify-mutation
 import { releaseLabelMaxLength, releaseLabelOptions, releaseVersionMaxLength } from './release-fields';
 
 type AppInsert = Database['public']['Tables']['apps']['Insert'];
-export type AdminDownloadOptions =
+type UploaderVisibility = Database['public']['Functions']['get_catalog_uploader_visibility']['Returns'][number];
+export type AdminDownloadOptions = { uploader: UploaderVisibility | null } & (
   | ({ releaseManaged: false } & Pick<Database['public']['Tables']['app_download_links']['Row'], 'free_url' | 'vip_url'>)
-  | { releaseManaged: true };
+  | { releaseManaged: true }
+);
 const inaccessible = { ok: false, error: 'Akses Super Admin tidak dapat diverifikasi.' } as const;
 const unchanged = { ok: false, error: 'Tidak ada perubahan tersimpan. Data mungkin sudah berubah; muat ulang halaman.' } as const;
 
@@ -77,6 +79,14 @@ function parseCatalogSave(fields: FormData, expected?: CatalogLinkSnapshot) {
   return { ...parseDownloadLinks(fields, expected), app };
 }
 
+function uploaderVisibilityInput(fields: FormData) {
+  const releaseId = fields.get('uploaderReleaseId');
+  return {
+    uploader_release_id: typeof releaseId === 'string' && validId(releaseId) ? releaseId : null,
+    show_uploader: fields.get('showUploader') === 'on',
+  };
+}
+
 export async function saveAdminApp(id: string, fields: FormData): Promise<AdminMutation> {
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
@@ -85,7 +95,9 @@ export async function saveAdminApp(id: string, fields: FormData): Promise<AdminM
   if (!app) return invalidApp;
   const { data, error } = await access.supabase.rpc('save_catalog_app', {
     target_app_id: id, app_fields: app, free_link: catalogLinkInput(fields, 'freeLink'), vip_link: catalogLinkInput(fields, 'vipLink'), use_private_apk: null,
+    ...uploaderVisibilityInput(fields),
   });
+  if (error?.code === 'ZC002') return unchanged;
   if (error?.code === '23503') return invalidCategory;
   if (error?.code === 'ZC001') return { ok: false, error: 'Perubahan link unduhan perlu kode authenticator baru. Muat ulang editor dan coba lagi.' };
   if (error) return { ok: false, error: mutationFailure };
@@ -114,7 +126,9 @@ export async function saveAdminAppLinks(id: string, fields: FormData, verificati
   const { data, error } = await confirmed.backend.rpc('save_catalog_app_links', {
     ...confirmed.actor, target_app_id: id, app_fields: parsed.app,
     free_link: parsed.freeLink, vip_link: parsed.vipLink, expected_free_link: expected.free, expected_vip_link: expected.vip,
+    ...uploaderVisibilityInput(fields),
   });
+  if (error?.code === 'ZC002') return unchanged;
   if (error?.code === '42501') return inaccessible;
   if (error) return { ok: false, error: mutationFailure };
   if (data === 'expired') return expired;
@@ -187,12 +201,16 @@ export async function readAdminDownloadOptions(id: string): Promise<AdminResult<
   if (!access.ok) return { error: inaccessible.error };
   if (!validId(id)) return { error: unchanged.error };
   const unavailable = { error: 'Gagal memuat opsi unduhan. Tutup formulir dan coba lagi.' };
-  const state = await access.supabase.rpc('has_app_release_updates', { target_app_id: id });
-  if (state.error || typeof state.data !== 'boolean') return unavailable;
-  if (state.data) return { data: { releaseManaged: true } };
+  const [state, attribution] = await Promise.all([
+    access.supabase.rpc('has_app_release_updates', { target_app_id: id }),
+    access.supabase.rpc('get_catalog_uploader_visibility', { target_app_id: id }),
+  ]);
+  if (state.error || attribution.error || typeof state.data !== 'boolean') return unavailable;
+  const uploader = attribution.data?.[0] ?? null;
+  if (state.data) return { data: { releaseManaged: true, uploader } };
   const { data, error } = await access.supabase.from('app_download_links').select('free_url, vip_url').eq('app_id', id).maybeSingle();
   if (error) return unavailable;
-  return { data: { releaseManaged: false, ...(data ?? { free_url: null, vip_url: null }) } };
+  return { data: { releaseManaged: false, uploader, ...(data ?? { free_url: null, vip_url: null }) } };
 }
 
 export async function cycleAdminApp(id: string, previous: AppStatus): Promise<AdminMutation> {
