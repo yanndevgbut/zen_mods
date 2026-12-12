@@ -235,10 +235,13 @@ export async function deleteAdminApp(id: string): Promise<AdminMutation> {
 export async function reviewAdminRequest(id: string, status: RequestDecision): Promise<AdminMutation> {
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
-  if (!validId(id) || (status !== 'approved' && status !== 'rejected')) return unchanged;
-  const { data, error } = await access.supabase.from('requests').update({ status }).eq('id', id).eq('status', 'pending').select('id').maybeSingle();
+  if (!validId(id) || (status !== 'approved' && status !== 'rejected' && status !== 'in_progress')) return unchanged;
+  const previous = status === 'in_progress' ? 'approved' : 'pending';
+  const { data, error } = await access.supabase.from('requests').update({ status }).eq('id', id).eq('status', previous).select('id').maybeSingle();
   if (error) return { ok: false, error: mutationFailure };
-  return data ? saved() : unchanged;
+  if (!data) return unchanged;
+  revalidatePath('/request');
+  return saved();
 }
 
 export async function setAdminUserPlan(id: string, plan: string): Promise<AdminMutation> {

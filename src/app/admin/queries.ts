@@ -57,10 +57,10 @@ export async function readCatalog(supabase: AdminClient, { page, query, status }
   return result.data ? { data: { ...result.data, rows: result.data.rows.map(toAppItem) } } : { error: result.error };
 }
 
-export function readRequests(supabase: AdminClient, { page, query, filter }: ReturnType<typeof parseListParams> & { filter: 'pending' | 'all' }) {
+export function readRequests(supabase: AdminClient, { page, query, filter }: ReturnType<typeof parseListParams> & { filter: 'pending' | 'in_progress' | 'all' }) {
   const request = supabase.from('requests')
     .select('id, app_name, kind, note, app_url, mod_details, requester_id, status, requester:profiles!requests_requester_id_fkey(display_name)');
-  if (filter === 'pending') request.eq('status', 'pending');
+  if (filter !== 'all') request.eq('status', filter);
   if (query) request.or(`app_name.imatch.${quotedSubstring(query)}`);
   return readPage<AdminRequest>((first, last) => request.order('created_at', { ascending: false }).order('id').range(first, last), page,
     'Gagal memuat antrean request. Muat ulang halaman dan coba lagi.');

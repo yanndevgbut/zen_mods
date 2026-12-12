@@ -3,7 +3,7 @@ import type { Plan } from '@/types/app';
 
 export type AppKind = 'app' | 'game';
 export type AppStatus = 'Live' | 'Review' | 'Draft';
-export type RequestStatus = 'pending' | 'approved' | 'rejected';
+export type RequestStatus = 'pending' | 'approved' | 'in_progress' | 'rejected';
 export type RequestKind = 'mod' | 'update';
 export type ProfileRole = 'Member' | 'Premium' | 'Moderator' | 'Super Admin';
 

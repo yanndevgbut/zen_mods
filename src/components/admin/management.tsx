@@ -12,14 +12,15 @@ import { AdminDialog } from './dialog';
 import { LiveUserSearch, useLiveUserSearch } from './live-user-search';
 import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
 
-const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' } as const;
+const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', in_progress: 'Dikerjakan', rejected: 'Ditolak' } as const;
+type RequestFilter = 'pending' | 'in_progress' | 'all';
 const pointFormat = new Intl.NumberFormat('id-ID');
 const userName = (user: AdminUser) => user.display_name?.trim() || user.account_name || 'Nama tidak tersedia';
 
 export function RequestsView({ requests, filter, filterLinks, query, children }: {
   requests: AdminRequest[];
-  filter: 'pending' | 'all';
-  filterLinks: Record<'pending' | 'all', string>;
+  filter: RequestFilter;
+  filterLinks: Record<RequestFilter, string>;
   query: string;
   children: ReactNode;
 }) {
@@ -34,7 +35,7 @@ export function RequestsView({ requests, filter, filterLinks, query, children }:
     try {
       const result = await reviewAdminRequest(id, status);
       if (!result.ok) { setError(result.error); return; }
-      notify(status === 'approved' ? 'Request disetujui' : 'Request ditolak');
+      notify(status === 'in_progress' ? 'Request mulai dikerjakan' : status === 'approved' ? 'Request disetujui' : 'Request ditolak');
     } catch { setError(mutationFailure); }
     finally { setBusy(null); }
   }
@@ -44,9 +45,10 @@ export function RequestsView({ requests, filter, filterLinks, query, children }:
       <div className="za-panel-head za-request-head">
         <nav className="za-filters" aria-label="Filter antrean request">
           <Link className="za-filter" href={filterLinks.pending} prefetch={false} aria-current={filter === 'pending' ? 'true' : undefined}>Menunggu <AdminLinkPending /></Link>
+          <Link className="za-filter" href={filterLinks.in_progress} prefetch={false} aria-current={filter === 'in_progress' ? 'true' : undefined}>Dikerjakan <AdminLinkPending /></Link>
           <Link className="za-filter" href={filterLinks.all} prefetch={false} aria-current={filter === 'all' ? 'true' : undefined}>Semua request <AdminLinkPending /></Link>
         </nav>
-        <AdminSearch path="/admin/requests" query={query} filters={filter === 'all' ? { filter } : undefined} label="Cari request" placeholder="Cari nama mod..." />
+        <AdminSearch path="/admin/requests" query={query} filters={filter === 'pending' ? undefined : { filter }} label="Cari request" placeholder="Cari nama mod..." />
         <p className="za-sub za-mono">{requests.length} request</p>
       </div>
       {error && <p className="za-form-error" role="alert">{error}</p>}
@@ -58,7 +60,10 @@ export function RequestsView({ requests, filter, filterLinks, query, children }:
           {request.status === 'pending' ? <div className="za-request-actions">
             <button className="za-button za-secondary" disabled={busy !== null} onClick={() => decide(request.id, 'rejected')} aria-label={`Tolak request ${request.app_name}`}><X size={16} aria-hidden="true" />Tolak</button>
             <button className="za-button za-primary" disabled={busy !== null} onClick={() => decide(request.id, 'approved')} aria-label={`Setujui request ${request.app_name}`}><Check size={16} aria-hidden="true" />Setujui</button>
-          </div> : <StatusBadge label={requestLabels[request.status]} tone={request.status === 'approved' ? 'live' : 'danger'} />}
+          </div> : <div className="za-request-actions">
+            <StatusBadge label={requestLabels[request.status]} tone={request.status === 'in_progress' ? 'review' : request.status === 'approved' ? 'live' : 'danger'} />
+            {request.status === 'approved' && <button className="za-button za-primary" type="button" disabled={busy !== null} onClick={() => decide(request.id, 'in_progress')} aria-label={`Mulai kerjakan ${request.app_name}`}>Mulai kerjakan</button>}
+          </div>}
         </article>;
       })}
       {!requests.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Tidak ada request di halaman ini</h2><p className="za-sub">{query ? 'Coba kata pencarian lain.' : filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan di halaman ini.' : 'Pilih halaman sebelumnya jika tersedia.'}</p></div>}

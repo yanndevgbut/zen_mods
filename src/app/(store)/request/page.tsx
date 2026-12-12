@@ -1,31 +1,40 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { RequestMod } from '@/components/catalog/RequestMod';
-import { getStoreCopy } from '@/components/catalog/store-copy';
 import { getPreferences } from '@/lib/preferences-server';
-import { getStoreAccount } from '@/lib/supabase/auth';
+import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { createClient } from '@/lib/supabase/server';
 import { turnstileSiteKey } from '@/lib/turnstile';
-import '../store.css';
-import styles from './request.module.css';
+import { RequestBoard } from './RequestBoard';
+import type { RequestRow } from './request-data';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Request Mod | ZEN MODS' };
 
-export default async function RequestPage() {
-  const supabase = await createClient({ readOnly: true });
-  const [account, preferences] = await Promise.all([
-    getStoreAccount(supabase),
-    getPreferences(),
-  ]);
-  if (account.status === 'guest') redirect('/login');
-  const text = getStoreCopy(preferences.language);
+async function readHistory(supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>, userId: string) {
+  const requests: RequestRow[] = [];
+  const batch = 250;
+  for (let offset = 0; offset < 5000; offset += batch) {
+    const { data, error } = await supabase.from('requests')
+      .select('id, app_name, app_url, mod_details, note, status, created_at')
+      .eq('requester_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + batch - 1);
+    if (error || !data) return { requests: null, truncated: false };
+    requests.push(...data);
+    if (data.length < batch) return { requests, truncated: false };
+  }
+  return { requests, truncated: true };
+}
 
-  return <main id="main-content" tabIndex={-1} className={styles.page}>
-    <Link href="/" className="store-account-back">{preferences.language === 'id' ? 'Kembali ke katalog' : 'Back to catalog'}</Link>
-    <h1>{text.request}</h1>
-    {account.status === 'unavailable'
-      ? <div className="store-empty"><p role="status">{text.planUnavailable}</p><form action="/request" method="get"><button type="submit" className="store-account-back">{text.retry}</button></form></div>
-      : <RequestMod preferences={preferences} siteKey={turnstileSiteKey()} standalone />}
-  </main>;
+export default async function RequestPage() {
+  const [supabase, preferences] = await Promise.all([createClient({ readOnly: true }), getPreferences()]);
+  const unavailable = <RequestBoard requests={null} siteKey={turnstileSiteKey()} theme={preferences.theme} canSubmit={false} />;
+  if (!supabase) return unavailable;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (!user && (!error || error.name === 'AuthSessionMissingError')) redirect('/login');
+  if (error || !user) return unavailable;
+  if (user.is_anonymous) redirect('/login');
+  const account = await checkAccountStatus(supabase, user.id);
+  if (account.status === 'blocked') redirect('/login');
+  if (account.status !== 'active') return unavailable;
+  const { requests, truncated } = await readHistory(supabase, user.id);
+  return <RequestBoard key={user.id} requests={requests} truncated={truncated} siteKey={turnstileSiteKey()} theme={preferences.theme} canSubmit />;
 }
