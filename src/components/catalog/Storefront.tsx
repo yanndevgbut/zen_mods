@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Crown, ChevronLeft, ChevronRight, ExternalLink, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Search, Settings, X } from 'lucide-react';
+import { Crown, ChevronLeft, ChevronRight, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Pencil, Search, Settings, X } from 'lucide-react';
 import { CatalogAppLink } from './CatalogAppLink';
 import { FeaturedRail } from './FeaturedRail';
 import { AccountAvatar, type StoreAccount } from './AccountAvatar';
@@ -25,22 +25,38 @@ const desktopNav = ['home', 'apps', 'games'] as const;
 type Tab = typeof desktopNav[number];
 type Panel = 'search' | 'profile' | 'account' | 'inbox' | 'settings' | 'info';
 
+function ProfileIdentity({ account, language }: { account: StoreAccount; language: Language }) {
+  const text = getStoreCopy(language);
+  return <div className="store-account store-profile-identity">
+    <div className="store-profile-avatar">
+      <AccountAvatar account={account} size={64} />
+      <a className="store-photo-edit" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer" aria-label={text.changePhoto} title={text.changePhoto}>
+        <Pencil size={14} aria-hidden />
+      </a>
+    </div>
+    <div className="store-profile-identity-text">
+      <strong className="store-verified-name"><bdi>{account.name}</bdi>{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong>
+      {account.email && <p>{account.email}</p>}
+      <span className="store-profile-plan">{text.plan} {account.plan}</span>
+    </div>
+  </div>;
+}
+
 function ManageAccount({ account, back, language }: { account: StoreAccount; back: () => void; language: Language }) {
   const text = getStoreCopy(language);
   const [result, save, pending] = useActionState<ProfileResult, FormData>(saveDisplayName, { status: 'idle', message: '' });
   const [name, setName] = useState(account.displayName ?? account.name);
   return <>
     <button type="button" className="store-account-back" onClick={back}><ChevronLeft size={18} aria-hidden /> {text.back}</button>
-    <h2>Kelola Akun</h2>
-    <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong><p>{account.email}</p></div></div>
+    <h2>{text.manage}</h2>
+    <ProfileIdentity account={account} language={language} />
+    <p>{text.photoHint}</p>
     <form action={save} className="store-account-form">
       <label>Username <input name="displayName" value={name} onChange={(event) => setName(event.target.value)} autoComplete="nickname" maxLength={100} required /></label>
       <p>{text.usernameHint}</p>
       <button className="store-download store-download-large" disabled={pending}>{pending ? text.saving : text.saveUsername}</button>
       {result.message && <p role={result.status === 'error' ? 'alert' : 'status'}>{result.message}</p>}
     </form>
-    <a className="store-account-back" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> {text.changePhoto}</a>
-    <p>{text.photoHint}</p>
   </>;
 }
 
@@ -200,7 +216,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
       {panel === 'search' && <><h2>{text.searchCatalog}</h2><SearchInput label={text.searchApps} value={mobileQuery} onChange={setMobileQuery} />{rows(findApps(mobileQuery), unavailable ? text.catalogError : text.noResults)}</>}
       {panel === 'profile' && <>
         <h2>{text.account}</h2>
-        {account ? <div className="store-account"><AccountAvatar account={account} size={52} /><div><strong className="store-verified-name">{account.name}{account.verifiedAdmin && <VerifiedBadge language={language} />}</strong><p>{account.email} · {text.plan} {account.plan}</p></div></div>
+        {account ? <ProfileIdentity account={account} language={language} />
           : accountUnavailable ? <p role="status" className="store-empty">{text.planUnavailable}</p>
           : <Link href="/login" className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogIn size={18} aria-hidden /> {text.googleSignIn}</Link>}
         <div className="store-profile-group">
