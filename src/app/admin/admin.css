@@ -144,6 +144,9 @@
 .za-shell .za-row-buttons { display: flex; gap: 6px; }
 .za-shell .za-empty { text-align: center; color: var(--text-secondary); }
 .za-shell .za-request-head { padding: 0 2px; }
+.za-shell .za-request-window { position: relative; min-width: 0; overflow-anchor: none; }
+.za-shell .za-request-window-row { position: absolute; inset: 0 0 auto; }
+.za-shell .za-request-more { display: grid; justify-items: center; gap: 8px; }
 .za-shell .za-request { flex-direction: row; align-items: center; }
 .za-shell .za-request-icon { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text); }
 .za-shell .za-request-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }

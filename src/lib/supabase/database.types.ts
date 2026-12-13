@@ -112,6 +112,7 @@ export type Database = {
       send_inbox_broadcast: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; request_id: string; message_title: string; message_body: string }; Returns: { status: 'sent' | 'expired' | 'reused' | 'invalid' | 'conflict'; recipient_count: number }[] };
       mark_inbox_message_read: { Args: { message_id: string }; Returns: string | null };
       list_admin_users: { Args: { search_term: string; row_offset: number }; Returns: (Pick<Profile, 'id' | 'display_name' | 'role' | 'points' | 'plan'> & { account_name: string | null; email: string | null; banned: boolean; moderation_protected: boolean })[] };
+      list_admin_requests_batch: { Args: { search_term: string; status_filter: RequestStatus | null; before_created_at: string | null; before_id: string | null }; Returns: (Pick<ModRequest, 'id' | 'app_name' | 'kind' | 'note' | 'app_url' | 'mod_details' | 'status' | 'created_at'> & { requester_name: string | null; requester_exists: boolean })[] };
       get_active_account_session: { Args: { expected_user_id: string }; Returns: string | null };
       moderate_auth_user: { Args: { target_user_id: string; moderation_action: 'ban' | 'unban' | 'delete'; moderation_reason: string; delete_confirmation: string | null }; Returns: 'applied' | 'protected' | 'not_found' | 'unchanged' | 'owns_storage' };
       submit_store_request: { Args: { caller_id: string; caller_session_id: string; app_name: string; app_url: string; mod_details: string; note: string }; Returns: undefined };
@@ -122,7 +123,7 @@ export type Database = {
       create_catalog_app: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; app_fields: Record<string, unknown>; free_link: string | null; vip_link: string | null; show_uploader: boolean }; Returns: 'saved' | 'expired' | 'reused' | 'invalid_category' | 'missing_uploader_name' | 'failed' };
       list_app_releases: { Args: Record<never, never>; Returns: AppReleaseMetadata[] };
       has_app_release_updates: { Args: { target_app_id: string }; Returns: boolean };
-      publish_app_release: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; target_app_id: string; release_version: string; release_label: string; free_link: string; vip_link: string; show_uploader: boolean }; Returns: 'saved' | 'expired' | 'reused' | 'not_found' | 'missing_uploader_name' | 'failed' };
+      publish_app_release: { Args: { actor_id: string; actor_session_id: string; code_tag: string; challenge_started_at: string; target_app_id: string; release_version: string; release_label: string; free_link: string; vip_link: string; show_uploader: boolean; release_icon: string | null }; Returns: 'saved' | 'expired' | 'reused' | 'not_found' | 'missing_uploader_name' | 'failed' };
       resolve_app_release_download: { Args: { app_slug: string; release_id: string | null; caller_id: string; caller_session_id: string }; Returns: { plan: Plan; allowed: boolean; target_url: string | null; object_path: string | null }[] };
       resolve_app_download: { Args: { app_slug: string; caller_id: string; caller_session_id: string }; Returns: { plan: Plan; target_url: string | null; object_path: string | null }[] };
     };

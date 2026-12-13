@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.89.0",
+    "@tanstack/react-virtual": "^3.14.34",
     "lucide-react": "^0.562.0",
     "next": "^16.2.0",
     "react": "^19.2.0",

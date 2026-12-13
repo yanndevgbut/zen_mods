@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { StoreCopy } from './store-copy';
 
-const rotationDelay = 5000;
+const rotationDelay = 3500;
 const settleDelay = 160;
 const cloneCount = 3;
 

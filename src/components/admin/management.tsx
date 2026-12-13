@@ -1,76 +1,16 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import Link from 'next/link';
-import { Check, Inbox, MessageSquare, Pencil, X } from 'lucide-react';
-import { renameAdminUser, reviewAdminRequest, setAdminUserPlan } from '@/app/admin/actions';
+import { Pencil } from 'lucide-react';
+import { renameAdminUser, setAdminUserPlan } from '@/app/admin/actions';
 import { moderateAdminUser } from '@/app/admin/users/moderation-actions';
-import { mutationFailure, plans, type AdminRequest, type AdminUser, type RequestDecision } from '@/data/admin';
-import { normalizeRequestLink } from '@/lib/request-link';
+import { mutationFailure, plans, type AdminUser } from '@/data/admin';
 import { StatusBadge } from './catalog-table';
 import { AdminDialog } from './dialog';
 import { LiveUserSearch, useLiveUserSearch } from './live-user-search';
-import { AdminLinkPending, AdminSearch, useAdminActions } from './shell';
-
-const requestLabels = { pending: 'Menunggu', approved: 'Disetujui', in_progress: 'Dikerjakan', rejected: 'Ditolak' } as const;
-type RequestFilter = 'pending' | 'in_progress' | 'all';
+import { useAdminActions } from './shell';
 const pointFormat = new Intl.NumberFormat('id-ID');
 const userName = (user: AdminUser) => user.display_name?.trim() || user.account_name || 'Nama tidak tersedia';
-
-export function RequestsView({ requests, filter, filterLinks, query, children }: {
-  requests: AdminRequest[];
-  filter: RequestFilter;
-  filterLinks: Record<RequestFilter, string>;
-  query: string;
-  children: ReactNode;
-}) {
-  const { notify } = useAdminActions();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState('');
-
-  async function decide(id: string, status: RequestDecision) {
-    if (busy) return;
-    setBusy(id);
-    setError('');
-    try {
-      const result = await reviewAdminRequest(id, status);
-      if (!result.ok) { setError(result.error); return; }
-      notify(status === 'in_progress' ? 'Request mulai dikerjakan' : status === 'approved' ? 'Request disetujui' : 'Request ditolak');
-    } catch { setError(mutationFailure); }
-    finally { setBusy(null); }
-  }
-
-  return (
-    <section className="za-stack" aria-label="Moderasi request">
-      <div className="za-panel-head za-request-head">
-        <nav className="za-filters" aria-label="Filter antrean request">
-          <Link className="za-filter" href={filterLinks.pending} prefetch={false} aria-current={filter === 'pending' ? 'true' : undefined}>Menunggu <AdminLinkPending /></Link>
-          <Link className="za-filter" href={filterLinks.in_progress} prefetch={false} aria-current={filter === 'in_progress' ? 'true' : undefined}>Dikerjakan <AdminLinkPending /></Link>
-          <Link className="za-filter" href={filterLinks.all} prefetch={false} aria-current={filter === 'all' ? 'true' : undefined}>Semua request <AdminLinkPending /></Link>
-        </nav>
-        <AdminSearch path="/admin/requests" query={query} filters={filter === 'pending' ? undefined : { filter }} label="Cari request" placeholder="Cari nama mod..." />
-        <p className="za-sub za-mono">{requests.length} request</p>
-      </div>
-      {error && <p className="za-form-error" role="alert">{error}</p>}
-      {requests.map((request) => {
-        const appUrl = request.app_url && normalizeRequestLink(request.app_url);
-        return <article className="za-panel za-request" key={request.id} aria-busy={busy === request.id}>
-          <span className="za-request-icon"><MessageSquare size={19} aria-hidden="true" /></span>
-          <div className="za-request-body"><h2>{request.app_name}</h2><p className="za-sub">{request.kind === 'update' ? 'Pembaruan' : 'Mod baru'} · <bdi>{request.requester?.display_name?.trim() || 'Pengguna ZEN MODS'}</bdi></p>{appUrl && <p><a href={appUrl} target="_blank" rel="noopener noreferrer">Buka {new URL(appUrl).hostname} (tab baru)</a></p>}{request.mod_details && <p className="za-request-text"><strong>Bagian yang ingin dimodifikasi:</strong> {request.mod_details}</p>}<p className="za-request-text">{request.note}</p></div>
-          {request.status === 'pending' ? <div className="za-request-actions">
-            <button className="za-button za-secondary" disabled={busy !== null} onClick={() => decide(request.id, 'rejected')} aria-label={`Tolak request ${request.app_name}`}><X size={16} aria-hidden="true" />Tolak</button>
-            <button className="za-button za-primary" disabled={busy !== null} onClick={() => decide(request.id, 'approved')} aria-label={`Setujui request ${request.app_name}`}><Check size={16} aria-hidden="true" />Setujui</button>
-          </div> : <div className="za-request-actions">
-            <StatusBadge label={requestLabels[request.status]} tone={request.status === 'in_progress' ? 'review' : request.status === 'approved' ? 'live' : 'danger'} />
-            {request.status === 'approved' && <button className="za-button za-primary" type="button" disabled={busy !== null} onClick={() => decide(request.id, 'in_progress')} aria-label={`Mulai kerjakan ${request.app_name}`}>Mulai kerjakan</button>}
-          </div>}
-        </article>;
-      })}
-      {!requests.length && <div className="za-panel za-blank"><Inbox size={24} aria-hidden="true" /><h2>Tidak ada request di halaman ini</h2><p className="za-sub">{query ? 'Coba kata pencarian lain.' : filter === 'pending' ? 'Tidak ada request yang menunggu tinjauan di halaman ini.' : 'Pilih halaman sebelumnya jika tersedia.'}</p></div>}
-      {children}
-    </section>
-  );
-}
 
 const moderation = {
   ban: { title: 'Blokir Akun', button: 'Blokir', success: 'Akun diblokir', description: 'Akun tidak dapat masuk atau menggunakan sesi lama. Pemblokiran berlaku sampai dicabut.' },

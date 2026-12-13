@@ -7,6 +7,7 @@ import { readAdminCategories } from '@/app/admin/categories/actions';
 import type { Category } from '@/app/admin/categories/queries';
 import { catalogStatuses, mutationFailure, plans, type AdminResult } from '@/data/admin';
 import type { AppItem } from '@/types/app';
+import { CatalogIconField } from './catalog-icon-field';
 import { CatalogVerification } from './catalog-verification';
 import { AdminDialog } from './dialog';
 
@@ -108,7 +109,7 @@ export function CatalogEditor({ app, onClose, onSave }: { app?: AppItem; onClose
           <summary>Fitur, aset, dan promosi</summary>
           <div className="za-editor">
             <label className="za-field za-full">Fitur (satu per baris, maksimal 20)<textarea name="features" className="za-input" rows={3} defaultValue={app?.features.join('\n')} /></label>
-            <label className="za-field">URL ikon<input name="icon" className="za-input" maxLength={2048} defaultValue={app?.icon} placeholder="/catalog/..." /></label>
+            <CatalogIconField current={app?.icon} />
             <label className="za-field">URL banner (opsional)<input name="banner" className="za-input" maxLength={2048} defaultValue={app?.banner} placeholder="/catalog/..." /><span className="za-sub">Kosongkan jika mod tidak punya banner.</span></label>
             <label><input type="checkbox" name="featured" defaultChecked={app?.featured} /> Unggulan</label>
             <label><input type="checkbox" name="editor" defaultChecked={app?.editor} /> Pilihan Editor</label>

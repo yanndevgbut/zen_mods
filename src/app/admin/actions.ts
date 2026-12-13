@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
 import { normalizeDownloadLink } from '@/lib/download-links';
 import { catalogLinkInput } from '@/lib/catalog-link-input';
+import { isCatalogAssetUrl, isCatalogIconUrl } from '@/lib/catalog-assets';
 import { newCatalogSlug } from '@/lib/catalog-path';
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppStatus } from '@/types/app';
@@ -40,17 +41,9 @@ function parseApp(fields: FormData) {
   const icon = text('icon') || '/admin/mod-placeholder.svg';
   const banner = text('banner');
   const features = text('features').split('\n').map((feature) => feature.trim()).filter(Boolean);
-  const validAsset = (value: string) => {
-    if (value.length > 2048 || /[\\\s\x00-\x1f\x7f]/.test(value)) return false;
-    if (/^\/(?!\/)/.test(value)) return true;
-    try {
-      const url = new URL(value);
-      return /^https?:\/\//i.test(value) && !url.username && !url.password;
-    } catch { return false; }
-  };
   if (!name || name.length > 120 || !developer || developer.length > 120 || !category || category.length > 80 || !version || version.length > 64 || !highlight || highlight.length > 250 || !description || description.length > 5000) return null;
   if (!Number.isFinite(size_mb) || size_mb < 0.01 || size_mb > 99999999.99 || features.length > 20) return null;
-  if ((kind !== 'game' && kind !== 'app') || !catalogStatuses.includes(status) || !isPlan(access_plan) || !validAsset(icon) || (banner && !validAsset(banner))) return null;
+  if ((kind !== 'game' && kind !== 'app') || !catalogStatuses.includes(status) || !isPlan(access_plan) || !isCatalogIconUrl(icon) || (banner && !isCatalogAssetUrl(banner))) return null;
   return { name, developer, kind, category, version, size_mb, highlight, description, icon, banner, features, status, access_plan,
     featured: fields.has('featured'), editor: fields.has('editor'), popular: fields.has('popular') } satisfies Omit<AppInsert, 'slug'>;
 }
@@ -171,6 +164,8 @@ export async function publishAdminAppRelease(id: string, fields: FormData, verif
   if (!access.ok) return inaccessible;
   if (!validId(id)) return unchanged;
   const version = String(fields.get('version') ?? '').trim();
+  const icon = String(fields.get('icon') ?? '').trim();
+  if (icon && !isCatalogIconUrl(icon)) return { ok: false, error: 'URL ikon harus berupa URL gambar HTTP(S) atau path lokal.' };
   const labelOption = fields.get('label');
   const label = labelOption === 'custom' ? String(fields.get('customLabel') ?? '').trim() : releaseLabelOptions.find((option) => option === labelOption);
   const invalidText = /[\p{Cc}\p{Cf}]/u;
@@ -185,7 +180,7 @@ export async function publishAdminAppRelease(id: string, fields: FormData, verif
   if (!confirmed.ok) return confirmed;
   const result = await confirmed.backend.rpc('publish_app_release', {
     ...confirmed.actor, target_app_id: id, release_version: version, release_label: label,
-    free_link: links.freeLink, vip_link: links.vipLink, show_uploader: showUploader,
+    free_link: links.freeLink, vip_link: links.vipLink, show_uploader: showUploader, release_icon: icon || null,
   });
   if (result.error?.code === '42501') return inaccessible;
   if (result.error) return { ok: false, error: mutationFailure };

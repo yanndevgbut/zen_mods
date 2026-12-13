@@ -1,11 +1,10 @@
 import type { Database } from '@/lib/supabase/database.types';
 import type { AppItem, Plan } from '@/types/app';
 
-type Tables = Database['public']['Tables'];
-
-export type AdminRequest = Pick<Tables['requests']['Row'], 'id' | 'app_name' | 'kind' | 'note' | 'app_url' | 'mod_details' | 'requester_id' | 'status'> & {
-  requester: { display_name: string | null } | null;
-};
+export type AdminRequest = Database['public']['Functions']['list_admin_requests_batch']['Returns'][number];
+export type AdminRequestFilter = 'pending' | 'in_progress' | 'all';
+export type AdminRequestCursor = { createdAt: string; id: string };
+export type AdminRequestBatch = { rows: AdminRequest[]; next: AdminRequestCursor | null };
 export type AdminUser = Database['public']['Functions']['list_admin_users']['Returns'][number];
 export type RequestDecision = Exclude<AdminRequest['status'], 'pending'>;
 export const catalogStatuses = ['Live', 'Review', 'Draft'] as const satisfies readonly AppItem['status'][];

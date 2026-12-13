@@ -13,7 +13,7 @@ export default async function UpdateAppsPage({ searchParams }: { searchParams: P
   if (!result.data) return <p className="za-form-error" role="alert">{result.error}</p>;
 
   return (
-    <UpdateAppsView apps={result.data.rows.map(({ id, name, developer, version, status }) => ({ id, name, developer, version, status }))} query={query}>
+    <UpdateAppsView apps={result.data.rows.map(({ id, name, developer, version, status, icon }) => ({ id, name, developer, version, status, icon }))} query={query}>
       <AdminPagination page={page} hasNext={result.data.hasNext} href={listHref('/admin/update-apps', { q: query })} />
     </UpdateAppsView>
   );

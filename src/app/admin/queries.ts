@@ -1,4 +1,4 @@
-import { catalogStatuses, type AdminRequest, type AdminResult, type AdminUser } from '@/data/admin';
+import { catalogStatuses, type AdminRequestBatch, type AdminRequestCursor, type AdminRequestFilter, type AdminResult, type AdminUser } from '@/data/admin';
 import { toAppItem } from '@/lib/supabase/catalog';
 
 import type { getAdminAccess } from './access';
@@ -57,13 +57,21 @@ export async function readCatalog(supabase: AdminClient, { page, query, status }
   return result.data ? { data: { ...result.data, rows: result.data.rows.map(toAppItem) } } : { error: result.error };
 }
 
-export function readRequests(supabase: AdminClient, { page, query, filter }: ReturnType<typeof parseListParams> & { filter: 'pending' | 'in_progress' | 'all' }) {
-  const request = supabase.from('requests')
-    .select('id, app_name, kind, note, app_url, mod_details, requester_id, status, requester:profiles!requests_requester_id_fkey(display_name)');
-  if (filter !== 'all') request.eq('status', filter);
-  if (query) request.or(`app_name.imatch.${quotedSubstring(query)}`);
-  return readPage<AdminRequest>((first, last) => request.order('created_at', { ascending: false }).order('id').range(first, last), page,
-    'Gagal memuat antrean request. Muat ulang halaman dan coba lagi.');
+export function parseRequestFilter(value: unknown): AdminRequestFilter {
+  return value === 'all' || value === 'in_progress' ? value : 'pending';
+}
+
+export async function readRequests(supabase: AdminClient, { query, filter, cursor }: { query: string; filter: AdminRequestFilter; cursor?: AdminRequestCursor }): Promise<AdminResult<AdminRequestBatch>> {
+  const { data, error } = await supabase.rpc('list_admin_requests_batch', {
+    search_term: query,
+    status_filter: filter === 'all' ? null : filter,
+    before_created_at: cursor?.createdAt ?? null,
+    before_id: cursor?.id ?? null,
+  });
+  if (error || !data) return { error: 'Antrean request gagal dimuat.' };
+  const rows = data.slice(0, pageSize);
+  const last = rows.at(-1);
+  return { data: { rows, next: data.length > pageSize && last ? { createdAt: last.created_at, id: last.id } : null } };
 }
 
 export function readUsers(supabase: AdminClient, { page, query }: ReturnType<typeof parseListParams>) {

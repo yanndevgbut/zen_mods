@@ -4,11 +4,12 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { publishAdminAppRelease } from '@/app/admin/actions';
 import { releaseLabelMaxLength, releaseLabelOptions, releaseVersionMaxLength } from '@/app/admin/release-fields';
 import type { AppItem } from '@/types/app';
+import { CatalogIconField } from './catalog-icon-field';
 import { CatalogVerification } from './catalog-verification';
 import { AdminDialog } from './dialog';
 import { AdminSearch, useAdminActions } from './shell';
 
-type ReleaseApp = Pick<AppItem, 'id' | 'name' | 'developer' | 'version' | 'status'>;
+type ReleaseApp = Pick<AppItem, 'id' | 'name' | 'developer' | 'version' | 'status' | 'icon'>;
 
 export function UpdateAppsView({ apps, query, children }: { apps: ReleaseApp[]; query: string; children: ReactNode }) {
   const [selected, setSelected] = useState<ReleaseApp>();
@@ -73,6 +74,7 @@ function ReleaseEditor({ app, onClose, onPublished }: { app: ReleaseApp; onClose
           <label className="za-field za-full" hidden={label !== 'custom'}>Label kustom<input name="customLabel" className="za-input" maxLength={releaseLabelMaxLength} required={label === 'custom'} disabled={label !== 'custom'} /></label>
           <label className="za-field za-full">Link Free<input name="freeLink" className="za-input" type="url" maxLength={2048} required placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan HTTPS dari domain publik.</span></label>
           <label className="za-field za-full">Link VIP<input name="vipLink" className="za-input" type="url" maxLength={2048} required placeholder="https://" autoComplete="off" spellCheck={false} /><span className="za-sub">Wajib. Gunakan HTTPS dari domain publik.</span></label>
+          <CatalogIconField current={app.icon} optional />
           <label className="za-full"><input type="checkbox" name="showUploader" /> Tampilkan username saya di detail mod</label>
           <div className="za-dialog-actions za-full">
             <button className="za-button za-secondary" type="button" onClick={onClose}>Batal</button>
