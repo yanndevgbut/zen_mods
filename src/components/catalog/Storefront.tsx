@@ -17,6 +17,7 @@ import { Inbox } from './Inbox';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { Language, Preferences } from '@/lib/preferences';
 import { ProfileSettings } from './ProfileSettings';
+import { VipPromoPopup } from './VipPromoPopup';
 import { getStoreCopy, type StoreCopy } from './store-copy';
 
 const mobileNav = [['home', House], ['apps', Grid2X2], ['search', Search]] as const;
@@ -228,6 +229,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
         </div>
         {account && <>
           {account.plan === 'VIP' && <Link href="/vip" prefetch={false} className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>{text.vipDashboard}</strong><span>{text.vipHint}</span></span><ChevronRight size={18} aria-hidden /></Link>}
+          {account.plan === 'Free' && <Link href="/vip/pricing" className="store-vip-card"><Crown size={24} aria-hidden /><span><strong>{text.upgradeTitle}</strong><span>{text.upgradeHint}</span></span><ChevronRight size={18} aria-hidden /></Link>}
           <form action="/auth/logout" method="post"><button className="store-download store-download-large inline-flex items-center justify-center gap-2"><LogOut size={18} aria-hidden /> {text.signOut}</button></form>
         </>}
         <div className="store-profile-legal"><button onClick={() => openPanel('info')}>{text.privacy}</button></div>
@@ -237,5 +239,6 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
       {panel === 'inbox' && account && <Inbox language={language} />}
       {panel === 'info' && <><h2>{text.privacy}</h2><p>{text.privacyText}</p></>}
     </Dialog>}
+    {account?.plan !== 'VIP' && <VipPromoPopup language={language} />}
   </div>;
 }

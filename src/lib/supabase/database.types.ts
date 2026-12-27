@@ -63,6 +63,17 @@ type ModRequest = {
   created_at: string;
 };
 
+type VipTutorial = {
+  id: string;
+  title: string;
+  description: string;
+  video_url: string;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 type WithDefaults<T, Defaults extends keyof T> = Omit<T, Defaults> & Partial<Pick<T, Defaults>>;
 
 type ProfileRelationship<Name extends string, Column extends string> = [{
@@ -100,6 +111,7 @@ export type Database = {
         ...ProfileRelationship<'requests_reviewed_by_fkey', 'reviewed_by'>,
         { foreignKeyName: 'requests_app_id_fkey'; columns: ['app_id']; isOneToOne: false; referencedRelation: 'apps'; referencedColumns: ['id'] },
       ]>;
+      vip_tutorials: Table<VipTutorial, WithDefaults<VipTutorial, 'id' | 'description' | 'sort_order' | 'is_published' | 'created_at' | 'updated_at'>>;
     };
     Views: Record<never, never>;
     Functions: {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Crown, Download } from 'lucide-react';
+import { Crown, Download, Play } from 'lucide-react';
 import { getPreferences } from '@/lib/preferences-server';
 import { CatalogAppLink } from '@/components/catalog/CatalogAppLink';
 import { createClient } from '@/lib/supabase/server';
@@ -21,6 +21,11 @@ const copy = {
     loadError: 'Katalog VIP belum dapat dimuat.',
     empty: 'Belum ada aplikasi VIP yang diterbitkan.',
     download: 'Unduh APK',
+    tutorials: 'Tutorial Mod',
+    tutorialsHint: 'Panduan langkah demi langkah untuk memasang dan memakai mod.',
+    tutorialEmpty: 'Belum ada tutorial yang diterbitkan.',
+    tutorialLoadError: 'Tutorial belum dapat dimuat.',
+    watch: 'Tonton',
   },
   en: {
     back: 'Back to catalog',
@@ -31,6 +36,11 @@ const copy = {
     loadError: 'Could not load the VIP catalog.',
     empty: 'No VIP apps have been published yet.',
     download: 'Download APK',
+    tutorials: 'Mod tutorials',
+    tutorialsHint: 'Step-by-step guides for installing and using mods.',
+    tutorialEmpty: 'No tutorials have been published yet.',
+    tutorialLoadError: 'Could not load the tutorials.',
+    watch: 'Watch',
   },
 };
 
@@ -54,9 +64,10 @@ export default async function VipPage() {
   }
   if (result.status !== 'ready' || result.account.plan !== 'VIP') redirect('/');
   const { account } = result;
-  const [{ data: apps, error }, releases, { language }] = await Promise.all([
+  const [{ data: apps, error }, releases, { data: tutorials, error: tutorialError }, { language }] = await Promise.all([
     supabase.from('apps').select('id, slug, name, developer, version, size_mb').eq('status', 'Live').eq('access_plan', 'VIP').order('created_at', { ascending: false }),
     getAppReleases(supabase),
+    supabase.from('vip_tutorials').select('id, title, description, video_url, sort_order, is_published, created_at, updated_at').eq('is_published', true).order('sort_order').order('created_at', { ascending: false }),
     getPreferences(),
   ]);
   const text = copy[language];
@@ -74,6 +85,15 @@ export default async function VipPage() {
         <ul className="grid gap-3">{apps.map((app) => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
           <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-bold"><CatalogAppLink slug={app.slug} language={language} className="inline-block pr-8 hover:underline">{app.name}</CatalogAppLink></h3><p className="text-sm text-secondary">{app.developer} · {app.version} · {app.size_mb} MB</p></div>
           <VersionDownload plan="VIP" slug={app.slug} name={app.name} releases={releases?.[app.id]} language={language} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Download size={16} aria-hidden /> {text.download}</VersionDownload>
+        </li>)}</ul>}
+    </section>
+    <section className="grid gap-3" aria-labelledby="vip-tutorials">
+      <h2 id="vip-tutorials" className="text-lg font-bold">{text.tutorials}</h2>
+      <p className="text-sm text-secondary">{text.tutorialsHint}</p>
+      {tutorialError ? <p role="status" className="text-secondary">{text.tutorialLoadError}</p> : !tutorials?.length ? <p className="text-secondary">{text.tutorialEmpty}</p> :
+        <ul className="grid gap-3">{tutorials.map((tutorial) => <li key={tutorial.id} className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+          <div className="grid gap-1 [overflow-wrap:anywhere]"><h3 className="font-bold">{tutorial.title}</h3>{tutorial.description && <p className="text-sm text-secondary">{tutorial.description}</p>}</div>
+          <a href={tutorial.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Play size={16} aria-hidden /> {text.watch}</a>
         </li>)}</ul>}
     </section>
   </main>;
