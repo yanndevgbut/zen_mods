@@ -225,6 +225,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
             <button type="button" onClick={() => openPanel('account')}><Settings size={18} aria-hidden /> {text.manage}</button>
             <Link href="/request"><MessageSquare size={18} aria-hidden /> {text.request}</Link>
           </>}
+          <Link href="/vip/pricing"><Crown size={18} aria-hidden /> {text.pricing}</Link>
           <button type="button" onClick={() => openPanel('settings')}><Settings size={18} aria-hidden /> {text.settings}</button>
         </div>
         {account && <>

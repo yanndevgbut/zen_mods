@@ -28,6 +28,7 @@ const id = {
   aboutApp: 'Tentang aplikasi', modUnavailable: 'Mod ini tidak tersedia di katalog.', account: 'Akun ZEN MODS',
   plan: 'Paket', vipDashboard: 'Dashboard VIP', vipHint: 'Paket aktif dan aplikasi khusus VIP',
   upgradeTitle: 'Upgrade ke VIP', upgradeHint: 'Buka mod khusus VIP dan tutorial mod',
+  pricing: 'Harga Paket VIP',
   signOut: 'Keluar', googleSignIn: 'Masuk dengan Google',
   privacyText: 'Jika masuk dengan Google, ZEN MODS menggunakan identitas akun untuk autentikasi dan menyimpan profil di Supabase. Katalog bisa dibuka tanpa masuk.',
 };
@@ -60,6 +61,7 @@ const en: typeof id = {
   aboutApp: 'About this app', modUnavailable: 'This mod is not available in the catalog.', account: 'ZEN MODS account',
   plan: 'Plan', vipDashboard: 'VIP dashboard', vipHint: 'Your active plan and VIP-only apps',
   upgradeTitle: 'Upgrade to VIP', upgradeHint: 'Unlock VIP-only mods and mod tutorials',
+  pricing: 'VIP pricing',
   signOut: 'Sign out', googleSignIn: 'Sign in with Google',
   privacyText: 'When you sign in with Google, ZEN MODS uses your account identity to authenticate you and stores your profile in Supabase. You can browse the catalog without signing in.',
 };
