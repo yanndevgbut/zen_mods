@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { catalogStatuses, isPlan, mutationFailure, type AdminMutation, type AdminResult, type RequestDecision } from '@/data/admin';
+import type { RequestStatus } from '@/lib/supabase/database.types';
 import { normalizeDownloadLink } from '@/lib/download-links';
 import { catalogLinkInput } from '@/lib/catalog-link-input';
 import { isCatalogAssetUrl, isCatalogIconUrl } from '@/lib/catalog-assets';
@@ -231,8 +232,10 @@ export async function reviewAdminRequest(id: string, status: RequestDecision): P
   const access = await getAdminAccess(false);
   if (!access.ok) return inaccessible;
   if (!validId(id) || (status !== 'approved' && status !== 'rejected' && status !== 'in_progress')) return unchanged;
-  const previous = status === 'in_progress' ? 'approved' : 'pending';
-  const { data, error } = await access.supabase.from('requests').update({ status }).eq('id', id).eq('status', previous).select('id').maybeSingle();
+  // A pending request goes straight to work; approved only exists as a legacy
+  // resting state, so both are accepted as the current status for in_progress.
+  const previous: RequestStatus[] = status === 'in_progress' ? ['pending', 'approved'] : ['pending'];
+  const { data, error } = await access.supabase.from('requests').update({ status }).eq('id', id).in('status', previous).select('id').maybeSingle();
   if (error) return { ok: false, error: mutationFailure };
   if (!data) return unchanged;
   revalidatePath('/request');

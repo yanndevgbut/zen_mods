@@ -151,7 +151,7 @@ function RequestCard({ request, busy, onDecide }: { request: AdminRequest; busy:
     </div>
     {request.status === 'pending' ? <div className="za-request-actions">
       <button type="button" className="za-button za-secondary" disabled={busy !== null} onClick={() => onDecide(request.id, 'rejected')} aria-label={`Tolak request ${request.app_name}`}><X size={16} aria-hidden="true" />Tolak</button>
-      <button type="button" className="za-button za-primary" disabled={busy !== null} onClick={() => onDecide(request.id, 'approved')} aria-label={`Setujui request ${request.app_name}`}><Check size={16} aria-hidden="true" />Setujui</button>
+      <button type="button" className="za-button za-primary" disabled={busy !== null} onClick={() => onDecide(request.id, 'in_progress')} aria-label={`Kerjakan request ${request.app_name}`}><Check size={16} aria-hidden="true" />Kerjakan</button>
     </div> : <div className="za-request-actions">
       <StatusBadge label={requestLabels[request.status]} tone={request.status === 'in_progress' ? 'review' : request.status === 'approved' ? 'live' : 'danger'} />
       {request.status === 'approved' && <button type="button" className="za-button za-primary" disabled={busy !== null} onClick={() => onDecide(request.id, 'in_progress')} aria-label={`Mulai kerjakan ${request.app_name}`}>Mulai kerjakan</button>}
