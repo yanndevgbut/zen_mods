@@ -5,7 +5,8 @@
 .store-brand { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .store-brand img { flex: none; }
 .store-top-actions, .store-desktop-nav, .store-rail-actions { display: flex; align-items: center; }
-.store-desktop-nav, .store-desktop-search { display: none; }
+.store-desktop-nav, .store-search-trigger { display: grid; }
+.store-desktop-search { display: none; }
 .store-icon-button { display: grid; place-items: center; position: relative; width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--radius-pill); color: var(--text-secondary); }
 .store-icon-button:enabled:hover, .store-desktop-nav button:hover { background: var(--bg-elevated); color: var(--text-primary); }
 .store-icon-button:disabled { opacity: .4; }
@@ -248,6 +249,7 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 @media (min-width: 1024px) {
   .store-shell { --hero-width: 38%; --stack-width: 31%; --editor-width: 28%; --compact-width: 104px; }
   .store-desktop-search { display: block; width: 260px; margin-right: 6px; }
+  .store-search-trigger { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .store-section-hero, .store-dialog[open] { animation: none; }

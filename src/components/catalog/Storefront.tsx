@@ -24,7 +24,7 @@ const mobileNav = [['home', House], ['apps', Grid2X2], ['pricing', Crown]] as co
 type MobileTab = Exclude<typeof mobileNav[number][0], 'pricing'>;
 const desktopNav = ['home', 'apps', 'games'] as const;
 type Tab = typeof desktopNav[number];
-type Panel = 'profile' | 'account' | 'inbox' | 'settings' | 'info';
+type Panel = 'search' | 'profile' | 'account' | 'inbox' | 'settings' | 'info';
 
 function ProfileIdentity({ account, language }: { account: StoreAccount; language: Language }) {
   const text = getStoreCopy(language);
@@ -140,6 +140,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
   const [mobileTransition, setMobileTransition] = useState<{ target: MobileTab; sequence: number } | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [mobileQuery, setMobileQuery] = useState('');
   const [panel, setPanel] = useState<Panel | null>(null);
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const live = apps.filter((app) => app.status === 'Live');
@@ -158,6 +159,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
       else document.getElementById('main-content')?.focus();
     });
   };
+  const openSearch = (term = '') => { setMobileQuery(term); openPanel('search'); };
   const selectTab = (next: Tab) => { setTab(next); setCategory(null); setQuery(''); };
   const selectMobileTab = (next: MobileTab) => {
     if (next !== tab) setMobileTransition((previous) => ({ target: next, sequence: (previous?.sequence ?? 0) + 1 }));
@@ -179,7 +181,7 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
     <header className="store-header"><div className="store-wrap store-topbar">
       <button className="store-brand" onClick={() => selectTab('home')}><Image src="/zen.svg" alt="" width={32} height={32} unoptimized /> ZEN MODS</button>
       <nav className="store-desktop-nav" aria-label={text.primaryNav}>{desktopNav.map((name) => <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => selectTab(name)}>{text[name]}</button>)}</nav>
-      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput label={text.searchApps} value={query} onChange={setQuery} onEnter={() => setQuery(query)} /></div>{account && <button className="store-icon-button store-inbox-trigger" aria-label={account.unreadCount ? text.unread(account.unreadCount) : text.openInbox} onClick={() => openPanel('inbox')}><Mail size={20} aria-hidden />{Boolean(account.unreadCount) && <span className="store-inbox-count" aria-hidden>{Math.min(account.unreadCount ?? 0, 99)}{(account.unreadCount ?? 0) > 99 ? '+' : ''}</span>}</button>}<button className="store-icon-button" aria-label={text.openProfile} onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
+      <div className="store-top-actions"><div className="store-desktop-search"><SearchInput label={text.searchApps} value={query} onChange={setQuery} onEnter={() => setQuery(query)} /></div><button className="store-icon-button store-search-trigger" aria-label={text.openSearch} onClick={() => openSearch()}><Search size={20} /></button>{account && <button className="store-icon-button store-inbox-trigger" aria-label={account.unreadCount ? text.unread(account.unreadCount) : text.openInbox} onClick={() => openPanel('inbox')}><Mail size={20} aria-hidden />{Boolean(account.unreadCount) && <span className="store-inbox-count" aria-hidden>{Math.min(account.unreadCount ?? 0, 99)}{(account.unreadCount ?? 0) > 99 ? '+' : ''}</span>}</button>}<button className="store-icon-button" aria-label={text.openProfile} onClick={() => openPanel('profile')}><AccountAvatar account={account} /></button></div>
     </div></header>
     <main id="main-content" tabIndex={-1} className="store-wrap store-main">
       {accountUnavailable && <div className="store-empty"><p role="status">{text.planUnavailable}</p><button type="button" className="store-download" onClick={() => window.location.reload()}>{text.retry}</button></div>}
@@ -210,7 +212,8 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
           {text[name]}
         </button>)}
     </nav>
-    {panel && <Dialog key={panel} panel={panel} title={panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
+    {panel && <Dialog key={panel} panel={panel} title={panel === 'search' ? text.searchCatalog : panel === 'profile' ? text.profile : panel === 'account' ? text.manage : panel === 'inbox' ? text.inbox : panel === 'settings' ? text.settings : text.privacy} close={closePanel} closeLabel={text.close}>
+      {panel === 'search' && <><h2>{text.searchCatalog}</h2><SearchInput label={text.searchApps} value={mobileQuery} onChange={setMobileQuery} />{rows(findMatches(live, mobileQuery, language), text.noResults)}</>}
       {panel === 'profile' && <>
         <h2>{text.account}</h2>
         {account ? <ProfileIdentity account={account} language={language} />
