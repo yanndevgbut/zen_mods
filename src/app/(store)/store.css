@@ -5,7 +5,8 @@
 .store-brand { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .store-brand img { flex: none; }
 .store-top-actions, .store-desktop-nav, .store-rail-actions { display: flex; align-items: center; }
-.store-desktop-nav, .store-search-trigger { display: grid; }
+.store-desktop-nav { display: none; }
+.store-search-trigger { display: grid; }
 .store-desktop-search { display: none; }
 .store-icon-button { display: grid; place-items: center; position: relative; width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--radius-pill); color: var(--text-secondary); }
 .store-icon-button:enabled:hover, .store-desktop-nav button:hover { background: var(--bg-elevated); color: var(--text-primary); }
