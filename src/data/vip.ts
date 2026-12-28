@@ -13,6 +13,10 @@ export function telegramOrderUrl(message = vipOrderMessage) {
   return `https://t.me/${telegramUsername}?text=${encodeURIComponent(message)}`;
 }
 
+export function whatsappOrderUrl(message = vipOrderMessage) {
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
+
 export function formatIdr(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`;
 }

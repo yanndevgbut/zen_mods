@@ -59,21 +59,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+.orderRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
 .order {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding-inline: 22px;
+  padding-inline: 18px;
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-contrast);
   font-weight: 800;
-  font-size: .9rem;
+  font-size: .88rem;
+  text-align: center;
 }
 
+.orderTelegram { background: #2aabee; color: #fff; }
+
 .order:hover { background: var(--accent-hover); }
+.orderTelegram:hover { background: #229ed9; }
 .order:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 .orderHint { color: var(--text-muted); font-size: .78rem; }
@@ -150,13 +161,8 @@
 .faq details[open] summary { color: var(--accent-text); }
 .faq details p { padding: 0 12px 12px; color: var(--text-secondary); font-size: .85rem; }
 
-.footerCta {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 20px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
+@media (max-width: 420px) {
+  .orderRow { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
