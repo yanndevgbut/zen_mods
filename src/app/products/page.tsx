@@ -10,8 +10,30 @@ import styles from './products.module.css';
 export const dynamic = 'force-dynamic';
 
 const copy = {
-  id: { title: 'Produk Digital', subtitle: 'Produk digital pilihan ZEN MODS. Order lewat WhatsApp atau Telegram.', detail: 'Lihat detail', empty: 'Belum ada produk digital.', back: 'Kembali' },
-  en: { title: 'Digital Products', subtitle: 'Selected ZEN MODS digital products. Order via WhatsApp or Telegram.', detail: 'View details', empty: 'No digital products yet.', back: 'Back' },
+  id: {
+    title: 'Aplikasi Premium',
+    detail: 'Lihat detail', empty: 'Belum ada produk digital.', back: 'Kembali',
+    compareTitle: 'Apa Bedanya Aplikasi Gratis Dengan Aplikasi Premium?',
+    compareIntro: 'Aplikasi Gratis cocok buat coba-coba, sedangkan Aplikasi Premium dibuat buat kamu yang mau pengalaman full tanpa batasan.',
+    freeTitle: 'APLIKASI GRATIS',
+    freePoints: ['Gratis tanpa biaya', 'Ada iklan', 'Fitur dasar saja', 'Ada batasan / limit pemakaian', 'Kualitas standar', 'Beberapa fitur penting dikunci'],
+    premiumTitle: 'APLIKASI PREMIUM',
+    premiumPoints: ['Semua fitur terbuka penuh', 'Bebas iklan', 'Tanpa batasan / limit', 'Kualitas maksimal / HD', 'Update lebih cepat & prioritas', 'Support prioritas dibantu admin'],
+    conclusionTitle: 'Kesimpulan:',
+    conclusion: 'Aplikasi Gratis menawarkan fitur dasar tanpa biaya tetapi sering disertai iklan, sedangkan Aplikasi Premium membuka seluruh fitur secara menyeluruh & bebas iklan.',
+  },
+  en: {
+    title: 'Premium Apps',
+    detail: 'View details', empty: 'No digital products yet.', back: 'Back',
+    compareTitle: 'What Is the Difference Between Free and Premium Apps?',
+    compareIntro: 'Free apps are great for trying things out, while Premium apps are made for you who want a full experience without limits.',
+    freeTitle: 'FREE APPS',
+    freePoints: ['Free of charge', 'Contains ads', 'Basic features only', 'Usage limits apply', 'Standard quality', 'Some important features are locked'],
+    premiumTitle: 'PREMIUM APPS',
+    premiumPoints: ['All features fully unlocked', 'Ad-free', 'No usage limits', 'Maximum / HD quality', 'Faster updates & priority', 'Priority support assisted by admin'],
+    conclusionTitle: 'Conclusion:',
+    conclusion: 'Free apps offer basic features at no cost but often come with ads, while Premium apps unlock every feature completely & ad-free.',
+  },
 } as const;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +49,6 @@ export default async function ProductsPage() {
     <Link href="/" className={styles.back}>{text.back}</Link>
     <header className={styles.head}>
       <h1>{text.title}</h1>
-      <p>{text.subtitle}</p>
     </header>
     {!products || !products.length
       ? <p className={styles.empty}>{text.empty}</p>
@@ -44,5 +65,23 @@ export default async function ProductsPage() {
           <Link href={`/products/${product.slug}`} className={styles.link}>{text.detail}</Link>
         </li>
       ))}</ul>}
+    <section className={styles.compare} aria-labelledby={styles.compareTitle}>
+      <h2>{text.compareTitle}</h2>
+      <p className={styles.compareIntro}>{text.compareIntro}</p>
+      <div className={styles.compareGrid}>
+        <div className={styles.compareCard}>
+          <h3>{text.freeTitle}</h3>
+          <ul>{text.freePoints.map((point) => <li key={point}>{point}</li>)}</ul>
+        </div>
+        <div className={`${styles.compareCard} ${styles.comparePremium}`}>
+          <h3>{text.premiumTitle}</h3>
+          <ul>{text.premiumPoints.map((point) => <li key={point}>{point}</li>)}</ul>
+        </div>
+      </div>
+      <div className={styles.compareConclusion}>
+        <h3>{text.conclusionTitle}</h3>
+        <p>{text.conclusion}</p>
+      </div>
+    </section>
   </main>;
 }

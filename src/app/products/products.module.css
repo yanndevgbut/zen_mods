@@ -186,3 +186,96 @@
 @media (max-width: 420px) {
   .orderRow { grid-template-columns: 1fr; }
 }
+
+.compare {
+  display: grid;
+  gap: 14px;
+  padding: 28px 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.compare > h2 {
+  font-size: clamp(1.2rem, 4vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+  text-align: center;
+}
+
+.compareIntro {
+  color: var(--text-secondary);
+  font-size: .92rem;
+  text-align: center;
+  max-width: 40rem;
+  justify-self: center;
+}
+
+.compareGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.compareCard {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.compareCard h3 {
+  font-size: .85rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+.compareCard ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: .88rem;
+  color: var(--text-secondary);
+}
+
+.compareCard li { padding-left: 16px; position: relative; }
+
+.compareCard li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: .5em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong, var(--text-secondary));
+}
+
+.comparePremium { border-color: var(--accent-text); }
+
+.comparePremium li::before { background: var(--accent-text); }
+
+.compareConclusion {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.compareConclusion h3 { font-size: .9rem; font-weight: 800; }
+
+.compareConclusion p {
+  color: var(--text-secondary);
+  font-size: .9rem;
+}
+
+@media (max-width: 640px) {
+  .compareGrid { grid-template-columns: 1fr; }
+}
