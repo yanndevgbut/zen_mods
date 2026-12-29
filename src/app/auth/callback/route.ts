@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { oauthIntentCookie, oauthIntentOptions } from '@/lib/admin-oauth';
+import { oauthIntentCookie, oauthIntentOptions, oauthStateCookie, expectedOAuthState } from '@/lib/admin-oauth';
 import { getMaintenanceStatus, maintenanceResponse } from '@/lib/maintenance';
 import { getPreferences } from '@/lib/preferences-server';
 import { checkAccountStatus } from '@/lib/supabase/account-status';
@@ -17,12 +17,17 @@ export async function GET(request: NextRequest) {
   const redirect = (location: URL) => {
     const response = NextResponse.redirect(location, { headers: { 'Cache-Control': 'private, no-store' } });
     response.cookies.set(oauthIntentCookie, '', { ...oauthIntentOptions(origin), maxAge: 0 });
+    response.cookies.set(oauthStateCookie, '', { ...oauthIntentOptions(origin), maxAge: 0 });
     return response;
   };
   const login = new URL(admin ? '/auth/admin-login' : '/login', origin);
   login.searchParams.set('error', 'callback');
+  const state = request.nextUrl.searchParams.get('state');
+  if ((intent !== 'public' && !admin) || !expectedOAuthState(request.cookies.get(oauthStateCookie)?.value, state, admin)) {
+    return redirect(login);
+  }
   const code = request.nextUrl.searchParams.get('code');
-  if (!code || (intent !== 'public' && !admin)) return redirect(login);
+  if (!code) return redirect(login);
 
   // Do not issue app session cookies on the recovery route until the role is verified.
   const writes: (() => void)[] = [];

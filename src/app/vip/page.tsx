@@ -84,7 +84,7 @@ export default async function VipPage() {
       {error ? <p role="status" className="text-secondary">{text.loadError}</p> : !apps?.length ? <p className="text-secondary">{text.empty}</p> :
         <ul className="grid gap-3">{apps.map((app) => <li key={app.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
           <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-bold"><CatalogAppLink slug={app.slug} language={language} className="inline-block pr-8 hover:underline">{app.name}</CatalogAppLink></h3><p className="text-sm text-secondary">{app.developer} · {app.version} · {app.size_mb} MB</p></div>
-          <VersionDownload plan="VIP" slug={app.slug} name={app.name} releases={releases?.[app.id]} language={language} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Download size={16} aria-hidden /> {text.download}</VersionDownload>
+          <VersionDownload slug={app.slug} name={app.name} releases={releases?.[app.id]} language={language} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-[color:var(--accent-contrast)]"><Download size={16} aria-hidden /> {text.download}</VersionDownload>
         </li>)}</ul>}
     </section>
     <section className="grid gap-3" aria-labelledby="vip-tutorials">

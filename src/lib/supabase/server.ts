@@ -38,8 +38,9 @@ export async function createClient({ readOnly = false, adminOAuth = false, defer
         // Server Components pass readOnly: true; session refresh belongs in Proxy.
         if (readOnly) return;
         for (const { name, value, options } of cookiesToSet) {
-          if (adminOAuth && isVerifier(name)) {
-            cookieStore.set(adminPrefix + name, value, { ...options, httpOnly: true, path: '/auth/callback' });
+          if (isVerifier(name)) {
+            // PKCE verifiers are verified server-side only; never expose them to client JS.
+            cookieStore.set(adminOAuth ? adminPrefix + name : name, value, { ...options, httpOnly: true, path: '/auth/callback' });
           } else if (deferCookieWrites) {
             pendingCookies.set(name, value);
             deferCookieWrites.push(() => { cookieStore.set(name, value, options); });

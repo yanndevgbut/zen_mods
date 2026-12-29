@@ -7,6 +7,7 @@ import { checkAccountStatus } from '@/lib/supabase/account-status';
 import { createBackendClient } from '@/lib/supabase/backend';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { normalizeRequestLink } from '@/lib/request-link';
+import { modOptions } from '@/app/(store)/request/request-data';
 import { createClient } from '@/lib/supabase/server';
 import { getMaintenanceStatus } from '@/lib/maintenance';
 import { getPreferences } from '@/lib/preferences-server';
@@ -26,6 +27,8 @@ const actionCopy = {
     verificationFailed: 'Verifikasi keamanan gagal. Selesaikan tantangan baru lalu coba lagi.',
     requestFailed: 'Request gagal dikirim. Coba lagi.',
     requestSaved: 'Request dikirim dan menunggu tinjauan admin.',
+    requestLimit: 'Batas 5 request per 24 jam tercapai. Tunggu sebelum mengirim lagi.',
+    requestDuplicate: 'Request dengan link aplikasi yang sama masih diproses. Tunggu hasilnya dulu.',
   },
   en: {
     maintenance: 'ZEN MODS is undergoing maintenance.',
@@ -41,6 +44,8 @@ const actionCopy = {
     verificationFailed: 'Security verification failed. Complete a new challenge and try again.',
     requestFailed: 'Could not submit your request. Try again.',
     requestSaved: 'Request submitted and awaiting admin review.',
+    requestLimit: 'You reached the limit of 5 requests per 24 hours. Wait before submitting again.',
+    requestDuplicate: 'A request with the same app link is still being processed. Wait for its result first.',
   },
 };
 
@@ -70,6 +75,13 @@ export async function saveDisplayName(_previous: ProfileResult, fields: FormData
 export async function submitModRequest(_previous: ProfileResult, fields: FormData): Promise<ProfileResult> {
   const copy = actionCopy[(await getPreferences()).language];
   if ((await getMaintenanceStatus()).enabled) return { status: 'error', message: copy.maintenance };
+  const supabase = await createClient();
+  if (!supabase) return { status: 'error', message: copy.requestUnavailable };
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || user.is_anonymous) return { status: 'error', message: copy.requestSignIn };
+  const account = await checkAccountStatus(supabase, user.id);
+  if (account.status !== 'active') return { status: 'error', message: copy.invalidSession };
+
   const text = (key: string) => {
     const value = fields.get(key);
     return typeof value === 'string' ? value.trim() : '';
@@ -78,18 +90,14 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   const app_url = normalizeRequestLink(text('appUrl'));
   const mod_details = text('modDetails');
   const note = text('description');
-  if (!app_name || app_name.length > 160 || !mod_details || mod_details.length > 1000 || !note || note.length > 2000) {
+  if (!app_name || app_name.length > 160 || !app_url) return { status: 'error', message: copy.invalidLink };
+  if (!mod_details || mod_details.length > 1000 || !note || note.length > 2000) {
     return { status: 'error', message: copy.invalidRequest };
   }
-  if (!app_url) return { status: 'error', message: copy.invalidLink };
-
-  const supabase = await createClient();
-  if (!supabase) return { status: 'error', message: copy.requestUnavailable };
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user || user.is_anonymous) return { status: 'error', message: copy.requestSignIn };
-
-  const account = await checkAccountStatus(supabase, user.id);
-  if (account.status !== 'active') return { status: 'error', message: copy.invalidSession };
+  const details = mod_details.split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!details.length || details.some((line) => !modOptions.some((option) => line === option || line.startsWith('Lainnya: ')))) {
+    return { status: 'error', message: copy.invalidRequest };
+  }
 
   const origin = (await headers()).get('origin');
   const expectedOrigin = configuredAuthOrigin(origin);
@@ -99,6 +107,8 @@ export async function submitModRequest(_previous: ProfileResult, fields: FormDat
   const backend = createBackendClient();
   if (!backend) return { status: 'error', message: copy.requestUnavailable };
   const { error } = await backend.rpc('submit_store_request', { caller_id: user.id, caller_session_id: account.sessionId, app_name, app_url, mod_details, note });
+  if (error?.message?.includes('request_rate_limited')) return { status: 'error', message: copy.requestLimit };
+  if (error?.message?.includes('request_duplicate_link')) return { status: 'error', message: copy.requestDuplicate };
   if (error) return { status: 'error', message: copy.requestFailed };
   return { status: 'saved', message: copy.requestSaved };
 }

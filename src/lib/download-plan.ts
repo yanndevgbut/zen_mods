@@ -6,8 +6,9 @@ export function parseExpectedPlan(values: string[]): Plan | null | 'invalid' {
   return values.length === 1 && (plan === 'VIP' || plan === 'Free') ? plan : 'invalid';
 }
 
-export function resolveDownloadPlan(expected: Plan | null, verified: unknown) {
+// The client-supplied plan never authorizes or shapes the download response;
+// the verified database plan is the only authority. Kept for legacy callers.
+export function resolveDownloadPlan(_expected: Plan | null, verified: unknown) {
   if (verified !== 'VIP' && verified !== 'Free') return 'unavailable';
-  if (expected && expected !== verified) return 'changed';
   return verified;
 }
