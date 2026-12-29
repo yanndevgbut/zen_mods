@@ -99,7 +99,7 @@ a.store-download { display: inline-flex; align-items: center; justify-content: c
 .store-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 15px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: .76rem; }
 .store-footer button, .store-profile-legal button { min-height: 44px; }
 .store-footer button:hover, .store-profile-legal button:hover { color: var(--accent-text); text-decoration: underline; }
-.store-bottom-nav { position: fixed; bottom: 0; z-index: 50; inset-inline: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg-surface); border-top: 1px solid var(--border); }
+.store-bottom-nav { position: fixed; bottom: 0; z-index: 50; inset-inline: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg-surface); border-top: 1px solid var(--border); }
 .store-bottom-nav button, .store-bottom-nav > a { position: relative; display: grid; justify-items: center; align-content: center; grid-template-rows: 30px 18px; gap: 2px; font-size: .74rem; line-height: 18px; color: var(--text-secondary); font-weight: 700; }
 .store-bottom-nav button:focus-visible, .store-bottom-nav > a:focus-visible { outline-offset: -4px; }
 .store-nav-icon { display: grid; place-items: center; width: 58px; height: 30px; }

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Crown, ChevronLeft, ChevronRight, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Pencil, Search, Settings, X } from 'lucide-react';
+import { Crown, ChevronLeft, ChevronRight, Grid2X2, House, Layers3, LogIn, LogOut, Mail, MessageSquare, Package, Pencil, Search, Settings, X } from 'lucide-react';
 import { CatalogAppLink } from './CatalogAppLink';
 import { FeaturedRail } from './FeaturedRail';
 import { AccountAvatar, type StoreAccount } from './AccountAvatar';
@@ -20,9 +20,9 @@ import { ProfileSettings } from './ProfileSettings';
 import { VipPromoPopup } from './VipPromoPopup';
 import { getStoreCopy, type StoreCopy } from './store-copy';
 
-const mobileNav = [['home', House], ['apps', Grid2X2], ['pricing', Crown]] as const;
-type MobileTab = Exclude<typeof mobileNav[number][0], 'pricing'>;
-const desktopNav = ['home', 'apps', 'games'] as const;
+const mobileNav = [['home', House], ['apps', Grid2X2], ['products', Package], ['pricing', Crown]] as const;
+type MobileTab = Exclude<typeof mobileNav[number][0], 'products' | 'pricing'>;
+const desktopNav = ['home', 'apps', 'games', 'products'] as const;
 type Tab = typeof desktopNav[number];
 type Panel = 'search' | 'profile' | 'account' | 'inbox' | 'settings' | 'info';
 
@@ -200,6 +200,8 @@ export function Storefront({ apps, releases, ratings, unavailable, account, acco
       <span className="store-nav-indicator" aria-hidden="true" />
       {mobileNav.map(([name, Icon]) => name === 'pricing'
         ? <Link key={name} href="/vip/pricing"><span className="store-nav-icon" aria-hidden="true"><Icon size={20} /></span>{text[name]}</Link>
+        : name === 'products'
+        ? <Link key={name} href="/products"><span className="store-nav-icon" aria-hidden="true"><Icon size={20} /></span>{text[name]}</Link>
         : <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => selectMobileTab(name)}>
           <span className="store-nav-icon" aria-hidden="true">
             {tab === name && mobileTransition?.target === name ? (

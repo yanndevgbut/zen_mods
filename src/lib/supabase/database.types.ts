@@ -63,6 +63,18 @@ type ModRequest = {
   created_at: string;
 };
 
+type DigitalProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  icon_url: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
 type VipTutorial = {
   id: string;
   title: string;
@@ -111,6 +123,7 @@ export type Database = {
         ...ProfileRelationship<'requests_reviewed_by_fkey', 'reviewed_by'>,
         { foreignKeyName: 'requests_app_id_fkey'; columns: ['app_id']; isOneToOne: false; referencedRelation: 'apps'; referencedColumns: ['id'] },
       ]>;
+      digital_products: Table<DigitalProduct, WithDefaults<DigitalProduct, 'id' | 'status' | 'created_at' | 'updated_at'>>;
       vip_tutorials: Table<VipTutorial, WithDefaults<VipTutorial, 'id' | 'description' | 'sort_order' | 'is_published' | 'created_at' | 'updated_at'>>;
     };
     Views: Record<never, never>;

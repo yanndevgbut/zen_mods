@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/preferences';
 
 const id = {
-  home: 'Beranda', apps: 'Aplikasi', games: 'Game', search: 'Telusuri', close: 'Tutup',
+  home: 'Beranda', apps: 'Aplikasi', games: 'Game', products: 'Produk', search: 'Telusuri', close: 'Tutup',
   settings: 'Pengaturan', language: 'Bahasa', appearance: 'Tampilan', dark: 'Mode gelap', light: 'Mode terang',
   save: 'Simpan perubahan', saving: 'Menyimpan…', saved: 'Pengaturan tersimpan.', failed: 'Pengaturan gagal disimpan. Coba lagi.',
   back: 'Kembali ke profil', manage: 'Kelola Akun', usernameHint: 'Nama tampilan di ZEN MODS. Tidak mengubah akun Google.',
@@ -34,7 +34,7 @@ const id = {
 };
 
 const en: typeof id = {
-  home: 'Home', apps: 'Apps', games: 'Games', search: 'Search', close: 'Close',
+  home: 'Home', apps: 'Apps', games: 'Games', products: 'Products', search: 'Search', close: 'Close',
   settings: 'Settings', language: 'Language', appearance: 'Appearance', dark: 'Dark mode', light: 'Light mode',
   save: 'Save changes', saving: 'Saving…', saved: 'Settings saved.', failed: 'Could not save settings. Try again.',
   back: 'Back to profile', manage: 'Manage account', usernameHint: 'Your display name on ZEN MODS. This does not change your Google account.',
