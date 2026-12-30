@@ -60,7 +60,6 @@ export default async function ProductsPage() {
               : <Package size={28} aria-hidden />}
           </div>
           <h2>{product.name}</h2>
-          <p className={styles.desc}>{product.description}</p>
           <p className={styles.price}>{formatIdr(product.price)}</p>
           <Link href={`/products/${product.slug}`} className={styles.link}>{text.detail}</Link>
         </li>

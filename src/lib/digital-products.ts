@@ -17,7 +17,6 @@ export type DigitalProduct = {
 export type ProductInput = Pick<DigitalProduct, 'name' | 'slug' | 'description' | 'price' | 'icon_url' | 'status'>;
 
 export const productNameMax = 120;
-export const productDescriptionMax = 2000;
 export const productPriceMax = 100000000;
 
 const controlChar = /[\u0000-\u001f\u007f]/u;
@@ -42,8 +41,8 @@ export function parseProductInput(fields: FormData): { input: ProductInput } | {
   if (!name || name.length > productNameMax || controlChar.test(name)) {
     return { error: `Masukkan nama produk 1-${productNameMax} karakter tanpa karakter kontrol.` };
   }
-  if (!description || description.length > productDescriptionMax || controlChar.test(description)) {
-    return { error: `Masukkan deskripsi 1-${productDescriptionMax} karakter tanpa karakter kontrol.` };
+  if (!description) {
+    return { error: 'Masukkan deskripsi produk.' };
   }
   const slug = rawSlug || productSlug(name);
   if (!isValidProductSlug(slug)) return { error: 'Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung.' };

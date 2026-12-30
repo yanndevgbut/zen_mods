@@ -75,7 +75,7 @@ export function ProductsView({ products }: { products: AdminProduct[] }) {
                 <input className="za-input" name="slug" maxLength={120} defaultValue={editing?.slug} placeholder="alight-motion-premium" />
               </label>
               <label className="za-field za-full">Deskripsi
-                <textarea className="za-input" name="description" rows={3} maxLength={2000} required defaultValue={editing?.description} />
+                <textarea className="za-input" name="description" rows={3} required defaultValue={editing?.description} />
               </label>
               <label className="za-field">Harga (rupiah)
                 <input className="za-input" name="price" type="number" min={0} max={100000000} step={1} required defaultValue={editing?.price ?? ''} placeholder="15000" />

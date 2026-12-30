@@ -68,15 +68,6 @@
 
 .card h2 { font-size: 1.05rem; font-weight: 800; }
 
-.desc {
-  color: var(--text-secondary);
-  font-size: .88rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 .price {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
