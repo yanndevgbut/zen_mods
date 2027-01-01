@@ -18,7 +18,9 @@ export async function createClient({ readOnly = false, adminOAuth = false, defer
   const adminPrefix = 'zen-admin-oauth-';
   const isVerifier = (name: string) => /-code-verifier(?:\.\d+)?$/.test(name);
   const pendingCookies = new Map<string, string>();
+  const secureCookies = process.env.NODE_ENV === 'production';
   return createServerClient<Database>(config.url, config.key, {
+    cookieOptions: { httpOnly: true, secure: secureCookies, sameSite: 'lax', path: '/' },
     cookies: {
       getAll() {
         const cookies = cookieStore.getAll().flatMap(({ name, value }) => {
@@ -40,7 +42,7 @@ export async function createClient({ readOnly = false, adminOAuth = false, defer
         for (const { name, value, options } of cookiesToSet) {
           if (isVerifier(name)) {
             // PKCE verifiers are verified server-side only; never expose them to client JS.
-            cookieStore.set(adminOAuth ? adminPrefix + name : name, value, { ...options, httpOnly: true, path: '/auth/callback' });
+            cookieStore.set(adminOAuth ? adminPrefix + name : name, value, { ...options, httpOnly: true, secure: secureCookies, path: '/auth/callback' });
           } else if (deferCookieWrites) {
             pendingCookies.set(name, value);
             deferCookieWrites.push(() => { cookieStore.set(name, value, options); });

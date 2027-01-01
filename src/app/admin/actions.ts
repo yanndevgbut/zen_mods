@@ -166,7 +166,7 @@ export async function publishAdminAppRelease(id: string, fields: FormData, verif
   if (!validId(id)) return unchanged;
   const version = String(fields.get('version') ?? '').trim();
   const icon = String(fields.get('icon') ?? '').trim();
-  if (icon && !isCatalogIconUrl(icon)) return { ok: false, error: 'URL ikon harus berupa URL gambar HTTP(S) atau path lokal.' };
+  if (icon && !isCatalogIconUrl(icon)) return { ok: false, error: 'URL ikon harus berupa URL gambar HTTPS atau path lokal.' };
   const labelOption = fields.get('label');
   const label = labelOption === 'custom' ? String(fields.get('customLabel') ?? '').trim() : releaseLabelOptions.find((option) => option === labelOption);
   const invalidText = /[\p{Cc}\p{Cf}]/u;

@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { MessageCircle, Package, Send } from 'lucide-react';
 import { formatIdr, telegramUsername, whatsappNumber } from '@/data/vip';
+import { isValidProductSlug, type DigitalProduct } from '@/lib/digital-products';
+import { getMaintenanceStatus } from '@/lib/maintenance';
 import { getProductBySlug } from '@/lib/product-queries';
 import { getPreferences } from '@/lib/preferences-server';
 import styles from '../products.module.css';
@@ -37,17 +39,29 @@ function productOrderUrls(name: string, price: number, language: 'id' | 'en') {
   };
 }
 
+async function loadVisibleProduct(slug: string): Promise<DigitalProduct> {
+  if (!isValidProductSlug(slug) || (await getMaintenanceStatus()).enabled) notFound();
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+  return product;
+}
+
+function metaDescription(value: string) {
+  const text = value.replace(/\s+/g, ' ').trim();
+  const characters = Array.from(text);
+  return characters.length > 160 ? `${characters.slice(0, 159).join('')}…` : text;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  if (!isValidProductSlug(slug) || (await getMaintenanceStatus()).enabled) notFound();
   const product = await getProductBySlug(slug);
-  return product ? { title: product.name, description: product.description } : { title: 'Produk tidak ditemukan' };
+  return product ? { title: product.name, description: metaDescription(product.description) } : { title: 'Produk tidak ditemukan' };
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) notFound();
-  const product = await getProductBySlug(slug);
-  if (!product) notFound();
+  const product = await loadVisibleProduct(slug);
   const { language } = await getPreferences();
   const text = copy[language];
   const urls = productOrderUrls(product.name, product.price, language);

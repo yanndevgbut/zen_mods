@@ -15,6 +15,7 @@ export async function updateSession(request: NextRequest, admin = false) {
   if (!config) return response;
 
   const supabase = createServerClient<Database>(config.url, config.key, {
+    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {

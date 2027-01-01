@@ -22,6 +22,8 @@ test('trusted previews reject Play Store pages, lookalike hosts and malformed UR
     'javascript:alert(1)',
   ]) assert.equal(trustedCatalogAsset(value), null, value);
   assert.equal(isCatalogAssetUrl('https://user@example.test/icon.png'), false);
+  assert.equal(isCatalogAssetUrl('http://example.test/icon.png'), false);
+  assert.equal(isCatalogAssetUrl('http://play-lh.googleusercontent.com/abc'), false);
   assert.equal(isCatalogIconUrl('https://play.google.com/store/apps/details?id=com.example.app'), false);
 });
 

@@ -20,6 +20,7 @@ export const productNameMax = 120;
 export const productPriceMax = 100000000;
 
 const controlChar = /[\u0000-\u001f\u007f]/u;
+const descriptionControlChar = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function productSlug(value: string) {
@@ -43,6 +44,9 @@ export function parseProductInput(fields: FormData): { input: ProductInput } | {
   }
   if (!description) {
     return { error: 'Masukkan deskripsi produk.' };
+  }
+  if (descriptionControlChar.test(description)) {
+    return { error: 'Deskripsi produk mengandung karakter kontrol yang tidak didukung.' };
   }
   const slug = rawSlug || productSlug(name);
   if (!isValidProductSlug(slug)) return { error: 'Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung.' };

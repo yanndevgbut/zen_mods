@@ -11,7 +11,7 @@ export function isCatalogAssetUrl(value: string): boolean {
   if (/^\/(?!\/)/.test(value)) return true;
   try {
     const url = new URL(value);
-    return /^https?:\/\//i.test(value) && !url.username && !url.password;
+    return /^https:\/\//i.test(value) && url.protocol === 'https:' && !url.username && !url.password;
   } catch {
     return false;
   }

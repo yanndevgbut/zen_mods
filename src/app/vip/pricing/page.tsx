@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Check, Crown, MessageCircle, Minus, Send } from 'lucide-react';
+import { getMaintenanceStatus } from '@/lib/maintenance';
 import { getPreferences } from '@/lib/preferences-server';
 import { formatIdr, planComparison, telegramOrderUrl, vipBenefits, vipPriceIdr, whatsappOrderUrl } from '@/data/vip';
 import styles from './pricing.module.css';
@@ -57,11 +59,13 @@ const copy = {
 } as const;
 
 export async function generateMetadata(): Promise<Metadata> {
+  if ((await getMaintenanceStatus()).enabled) notFound();
   const { language } = await getPreferences();
   return { title: `${copy[language].badge} — ${copy[language].price}` };
 }
 
 export default async function VipPricingPage() {
+  if ((await getMaintenanceStatus()).enabled) notFound();
   const { language } = await getPreferences();
   const text = copy[language];
   const telegramUrl = telegramOrderUrl();
