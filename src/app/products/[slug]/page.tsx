@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const copy = {
   id: {
     back: 'Kembali ke produk',
+    description: 'Deskripsi',
     orderWhatsapp: 'Order via WhatsApp',
     orderTelegram: 'Order via Telegram',
     orderHint: 'Sebutkan nama produk saat menghubungi admin. Pembayaran diproses manual.',
@@ -20,6 +21,7 @@ const copy = {
   },
   en: {
     back: 'Back to products',
+    description: 'Description',
     orderWhatsapp: 'Order via WhatsApp',
     orderTelegram: 'Order via Telegram',
     orderHint: 'Mention the product name when contacting the admin. Payment is processed manually.',
@@ -52,19 +54,24 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   return <main id="main-content" className={styles.detailPage}>
     <Link href="/products" className={styles.back}>{text.back}</Link>
     <article className={styles.detailCard}>
-      <div className={styles.detailIcon}>
-        {product.icon_url
-          ? <Image src={product.icon_url} alt="" width={88} height={88} unoptimized />
-          : <Package size={44} aria-hidden />}
-      </div>
-      <h1>{product.name}</h1>
-      <p className={styles.detailPrice}>{formatIdr(product.price)}</p>
-      <p className={styles.detailDesc}>{product.description}</p>
-      <div className={styles.orderRow}>
-        <a className={styles.orderWhatsapp} href={urls.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden /> {text.orderWhatsapp}</a>
-        <a className={styles.orderTelegram} href={urls.telegram} target="_blank" rel="noopener noreferrer"><Send size={18} aria-hidden /> {text.orderTelegram}</a>
-      </div>
-      <p className={styles.orderHint}>{text.orderHint}</p>
+      <section className={styles.detailSummary}>
+        <div className={styles.detailIcon}>
+          {product.icon_url
+            ? <Image src={product.icon_url} alt="" width={88} height={88} unoptimized />
+            : <Package size={44} aria-hidden />}
+        </div>
+        <h1>{product.name}</h1>
+        <p className={styles.detailPrice}>{formatIdr(product.price)}</p>
+        <div className={styles.orderRow}>
+          <a className={styles.orderWhatsapp} href={urls.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden /> {text.orderWhatsapp}</a>
+          <a className={styles.orderTelegram} href={urls.telegram} target="_blank" rel="noopener noreferrer"><Send size={18} aria-hidden /> {text.orderTelegram}</a>
+        </div>
+        <p className={styles.orderHint}>{text.orderHint}</p>
+      </section>
+      <section className={styles.detailDescription} aria-labelledby={styles.descriptionTitle}>
+        <h2 id={styles.descriptionTitle} className={styles.descriptionTitle}>{text.description}</h2>
+        <p className={styles.detailDesc}>{product.description}</p>
+      </section>
     </article>
   </main>;
 }
