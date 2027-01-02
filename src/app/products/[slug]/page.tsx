@@ -4,10 +4,12 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { MessageCircle, Package, Send } from 'lucide-react';
 import { formatIdr, telegramUsername, whatsappNumber } from '@/data/vip';
+import { JsonLd } from '@/components/JsonLd';
 import { isValidProductSlug, type DigitalProduct } from '@/lib/digital-products';
 import { getMaintenanceStatus } from '@/lib/maintenance';
 import { getProductBySlug } from '@/lib/product-queries';
 import { getPreferences } from '@/lib/preferences-server';
+import { productJsonLd, productMetaDescription, siteName, siteUrl, socialImage } from '@/lib/seo';
 import styles from '../products.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -46,17 +48,31 @@ async function loadVisibleProduct(slug: string): Promise<DigitalProduct> {
   return product;
 }
 
-function metaDescription(value: string) {
-  const text = value.replace(/\s+/g, ' ').trim();
-  const characters = Array.from(text);
-  return characters.length > 160 ? `${characters.slice(0, 159).join('')}…` : text;
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   if (!isValidProductSlug(slug) || (await getMaintenanceStatus()).enabled) notFound();
-  const product = await getProductBySlug(slug);
-  return product ? { title: product.name, description: metaDescription(product.description) } : { title: 'Produk tidak ditemukan' };
+  const [product, { language }] = await Promise.all([getProductBySlug(slug), getPreferences()]);
+  if (!product) return { title: 'Produk tidak ditemukan' };
+  const description = productMetaDescription(product.description);
+  const url = `${siteUrl}/products/${product.slug}`;
+  const image = socialImage(product.icon_url);
+  const title = `${product.name} — ${formatIdr(product.price)}`;
+  const alt = language === 'en' ? `${product.name} product icon` : `Ikon produk ${product.name}`;
+  return {
+    title: title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${title} | ${siteName}`,
+      description,
+      url,
+      siteName,
+      type: 'website',
+      locale: language === 'en' ? 'en_US' : 'id_ID',
+      images: [{ url: image, alt }],
+    },
+    twitter: { card: 'summary_large_image', title: `${title} | ${siteName}`, description, images: [{ url: image, alt }] },
+  };
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -65,13 +81,15 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const { language } = await getPreferences();
   const text = copy[language];
   const urls = productOrderUrls(product.name, product.price, language);
+  const iconAlt = language === 'en' ? `${product.name} product icon` : `Ikon produk ${product.name}`;
   return <main id="main-content" className={styles.detailPage}>
+    <JsonLd data={productJsonLd(product)} />
     <Link href="/products" className={styles.back}>{text.back}</Link>
     <article className={styles.detailCard}>
       <section className={styles.detailSummary}>
         <div className={styles.detailIcon}>
           {product.icon_url
-            ? <Image src={product.icon_url} alt="" width={88} height={88} unoptimized />
+            ? <Image src={product.icon_url} alt={iconAlt} width={88} height={88} unoptimized />
             : <Package size={44} aria-hidden />}
         </div>
         <h1>{product.name}</h1>

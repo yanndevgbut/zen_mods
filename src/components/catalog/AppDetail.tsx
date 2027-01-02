@@ -1,13 +1,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Check, ChevronLeft } from 'lucide-react';
+import { catalogAppPath } from '@/lib/catalog-path';
 import { getPreferences } from '@/lib/preferences-server';
+import { appJsonLd, siteUrl } from '@/lib/seo';
 import { getAppReleases } from '@/lib/supabase/app-releases';
 import { getStoreAccount } from '@/lib/supabase/auth';
 import { getModRatings } from '@/lib/supabase/mod-ratings';
 import type { createClient } from '@/lib/supabase/server';
 import type { AppItem } from '@/types/app';
 import { AppDownload, AppIcon, VipBadge } from './AppControls';
+import { JsonLd } from '@/components/JsonLd';
 import { ModRating, RatingStars } from './ModRating';
 import { getStoreCopy } from './store-copy';
 
@@ -22,6 +25,7 @@ export async function AppDetail({ app, supabase }: { app: AppItem; supabase: Awa
   const rating = ratings[app.id];
 
   return <div className="store-shell">
+    <JsonLd data={appJsonLd(app, `${siteUrl}${catalogAppPath(app.slug)}`, language, rating ? { average: rating.average, count: rating.count } : undefined)} />
     <header className="store-header"><div className="store-wrap store-topbar">
       <Link href="/" className="store-brand"><Image src="/zen.svg" alt="" width={32} height={32} unoptimized /> ZEN MODS</Link>
     </div></header>

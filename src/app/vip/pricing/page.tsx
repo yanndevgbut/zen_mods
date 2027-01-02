@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Check, Crown, MessageCircle, Minus, Send } from 'lucide-react';
+import { JsonLd } from '@/components/JsonLd';
 import { getMaintenanceStatus } from '@/lib/maintenance';
 import { getPreferences } from '@/lib/preferences-server';
 import { formatIdr, planComparison, telegramOrderUrl, vipBenefits, vipPriceIdr, whatsappOrderUrl } from '@/data/vip';
+import { defaultOgImage, faqJsonLd, siteName, siteUrl } from '@/lib/seo';
 import styles from './pricing.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +17,7 @@ const copy = {
     badge: 'Paket VIP',
     heading: 'Buka semua mod khusus VIP',
     subheading: 'Sekali bayar, akses penuh ke mod VIP, link unduhan MediaFire, dan tutorial mod.',
+    description: 'Paket VIP ZEN MODS Rp 15.000 sekali bayar: mod khusus VIP, link unduhan MediaFire, dan tutorial mod. Order via WhatsApp atau Telegram.',
     price: formatIdr(vipPriceIdr),
     order: 'Order via Telegram',
     orderWhatsapp: 'Order via WhatsApp',
@@ -38,6 +41,7 @@ const copy = {
     badge: 'VIP plan',
     heading: 'Unlock every VIP-only mod',
     subheading: 'One payment, full access to VIP mods, MediaFire download links, and mod tutorials.',
+    description: 'ZEN MODS VIP plan for Rp 15.000 one-time: VIP-only mods, MediaFire download links, and mod tutorials. Order via WhatsApp or Telegram.',
     price: formatIdr(vipPriceIdr),
     order: 'Order via Telegram',
     orderWhatsapp: 'Order via WhatsApp',
@@ -61,7 +65,24 @@ const copy = {
 export async function generateMetadata(): Promise<Metadata> {
   if ((await getMaintenanceStatus()).enabled) notFound();
   const { language } = await getPreferences();
-  return { title: `${copy[language].badge} — ${copy[language].price}` };
+  const text = copy[language];
+  const title = `${text.badge} — ${text.price}`;
+  const url = `${siteUrl}/vip/pricing`;
+  return {
+    title,
+    description: text.description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${title} | ${siteName}`,
+      description: text.description,
+      url,
+      siteName,
+      type: 'website',
+      locale: language === 'en' ? 'en_US' : 'id_ID',
+      images: [{ url: defaultOgImage, alt: siteName }],
+    },
+    twitter: { card: 'summary_large_image', title: `${title} | ${siteName}`, description: text.description, images: [defaultOgImage] },
+  };
 }
 
 export default async function VipPricingPage() {
@@ -71,6 +92,7 @@ export default async function VipPricingPage() {
   const telegramUrl = telegramOrderUrl();
   const whatsappUrl = whatsappOrderUrl();
   return <main id="main-content" className={styles.page}>
+    <JsonLd data={faqJsonLd(text.faq)} />
     <Link href="/" className={styles.back}>{text.back}</Link>
     <header className={styles.hero}>
       <span className={styles.badge}><Crown size={15} aria-hidden /> {text.badge}</span>

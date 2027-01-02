@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GoogleLoginForm } from '@/components/GoogleLoginForm';
 import { redirect } from 'next/navigation';
@@ -6,6 +7,15 @@ import { getSupabaseConfig } from '@/lib/supabase/env';
 import { turnstileSiteKey } from '@/lib/turnstile';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { language } = await getPreferences();
+  const title = language === 'en' ? 'Sign In' : 'Masuk';
+  const description = language === 'en'
+    ? 'Sign in to ZEN MODS with your Google account to download mods, submit requests, and manage your VIP plan.'
+    : 'Masuk ke ZEN MODS dengan akun Google untuk mengunduh mod, mengirim request, dan mengelola paket VIP.';
+  return { title, description, robots: { index: false, follow: true } };
+}
 
 const copy = {
   id: {

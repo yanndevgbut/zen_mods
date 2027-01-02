@@ -17,7 +17,7 @@ export function VipBadge({ label }: { label: string }) {
 export function AppIcon({ app, size }: { app: AppItem; size: number }) {
   const [failed, setFailed] = useState('');
   return app.icon && failed !== app.icon
-    ? <Image className="store-app-icon" src={app.icon} alt="" width={size} height={size} unoptimized onError={() => setFailed(app.icon)} />
+    ? <Image className="store-app-icon" src={app.icon} alt={app.name} width={size} height={size} unoptimized onError={() => setFailed(app.icon)} />
     : <span className="store-app-icon store-placeholder" style={{ width: size, height: size }}><Layers3 size={size * .4} aria-hidden /></span>;
 }
 

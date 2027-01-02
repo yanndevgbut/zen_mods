@@ -5,6 +5,7 @@ import { Package } from 'lucide-react';
 import { formatIdr } from '@/data/vip';
 import { listActiveProducts } from '@/lib/product-queries';
 import { getPreferences } from '@/lib/preferences-server';
+import { defaultOgImage, siteName, siteUrl } from '@/lib/seo';
 import styles from './products.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
 const copy = {
   id: {
     title: 'Aplikasi Premium',
+    description: 'Daftar aplikasi premium pilihan ZEN MODS. Bandingkan aplikasi gratis dan premium, lalu order langsung via WhatsApp atau Telegram.',
+    iconAlt: (name: string) => `Ikon produk ${name}`,
     detail: 'Lihat detail', empty: 'Belum ada produk digital.', back: 'Kembali',
     compareTitle: 'Apa Bedanya Aplikasi Gratis Dengan Aplikasi Premium?',
     compareIntro: 'Aplikasi Gratis cocok buat coba-coba, sedangkan Aplikasi Premium dibuat buat kamu yang mau pengalaman full tanpa batasan.',
@@ -24,6 +27,8 @@ const copy = {
   },
   en: {
     title: 'Premium Apps',
+    description: 'Browse ZEN MODS premium apps. Compare free and premium apps, then order directly via WhatsApp or Telegram.',
+    iconAlt: (name: string) => `${name} product icon`,
     detail: 'View details', empty: 'No digital products yet.', back: 'Back',
     compareTitle: 'What Is the Difference Between Free and Premium Apps?',
     compareIntro: 'Free apps are great for trying things out, while Premium apps are made for you who want a full experience without limits.',
@@ -38,7 +43,23 @@ const copy = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { language } = await getPreferences();
-  return { title: copy[language].title };
+  const text = copy[language];
+  const url = `${siteUrl}/products`;
+  return {
+    title: text.title,
+    description: text.description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${text.title} | ${siteName}`,
+      description: text.description,
+      url,
+      siteName,
+      type: 'website',
+      locale: language === 'en' ? 'en_US' : 'id_ID',
+      images: [{ url: defaultOgImage, alt: siteName }],
+    },
+    twitter: { card: 'summary_large_image', title: `${text.title} | ${siteName}`, description: text.description, images: [defaultOgImage] },
+  };
 }
 
 export default async function ProductsPage() {
@@ -56,7 +77,7 @@ export default async function ProductsPage() {
         <li key={product.id} className={styles.card}>
           <div className={styles.icon}>
             {product.icon_url
-              ? <Image src={product.icon_url} alt="" width={56} height={56} unoptimized />
+              ? <Image src={product.icon_url} alt={text.iconAlt(product.name)} width={56} height={56} unoptimized />
               : <Package size={28} aria-hidden />}
           </div>
           <h2>{product.name}</h2>

@@ -64,7 +64,7 @@ function ManageAccount({ account, back, language }: { account: StoreAccount; bac
 function Banner({ app }: { app: AppItem }) {
   const [failed, setFailed] = useState('');
   return <span className="store-banner">{app.banner && failed !== app.banner
-    ? <Image src={app.banner} alt="" fill sizes="(max-width: 767px) 88vw, 480px" unoptimized onError={() => setFailed(app.banner)} />
+    ? <Image src={app.banner} alt={`${app.name} banner`} fill sizes="(max-width: 767px) 88vw, 480px" unoptimized onError={() => setFailed(app.banner)} />
     : <span className="store-banner-fallback"><Layers3 size={42} /></span>}</span>;
 }
 function Rail({ title, mode, children, text, controls = false }: { title: string; mode: string; children: ReactNode; text: StoreCopy; controls?: boolean }) {
